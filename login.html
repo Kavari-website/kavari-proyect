@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KAVARI · Iniciar sesión</title>
+<script>
+window.tailwind = window.tailwind || {};
+window.tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        bg: '#0A1A2F', surface: '#102540', border: 'rgba(46,196,241,0.15)',
+        primary: '#2563EB', 'primary-hover': '#1D4ED8',
+        text: '#FFFFFF', muted: '#94A3B8',
+        emergency: '#E5484D', star: '#FBBF24', saved: '#10B981',
+      },
+      fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+    }
+  }
+}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  body { font-family: 'Inter', system-ui, sans-serif; background: #0B132B; color: #FFFFFF; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: #0B132B; }
+  ::-webkit-scrollbar-thumb { background: #1E293B; border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: #2563EB; }
+  .icon { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .icon-sm { width: 16px; height: 16px; }
+</style>
+<script src="js/supabase.js"></script>
+<script src="js/store.js"></script>
+<link rel="stylesheet" href="css/kavari-design.css?v=2">
+<script src="js/config.js"></script>
+<script>
+// Try to load local config (gitignored, contains real keys)
+(function() {
+  var s = document.createElement('script');
+  s.src = 'js/config.local.js';
+  s.onerror = function() { console.log('config.local.js not found, using defaults'); };
+  document.head.appendChild(s);
+})();
+</script>
+  <link rel="icon" type="image/png" href="img/logo-icono.png">
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+  <div class="w-full max-w-md">
+    <div class="text-center mb-8">
+      <div class="w-16 h-16 rounded-2xl bg-primary flex items-center justify-center mx-auto mb-4">
+        <svg class="w-8 h-8 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+      </div>
+      <h1 class="text-3xl font-bold">KAVARI</h1>
+      <p class="text-muted mt-2">Tu compañero de viaje inteligente</p>
+    </div>
+    <div class="bg-surface border border-border rounded-2xl p-8">
+      <h2 class="text-xl font-bold mb-6">Iniciar sesión</h2>
+      <div class="space-y-4">
+        <div>
+          <label class="text-xs text-muted mb-1 block">Correo electrónico</label>
+          <input type="email" id="email" placeholder="tu@email.com" class="w-full bg-bg border border-border rounded-lg px-4 py-3 text-sm text-white placeholder-muted focus:outline-none focus:border-primary transition-all">
+        </div>
+        <div>
+          <label class="text-xs text-muted mb-1 block">Contraseña</label>
+          <input type="password" id="password" placeholder="••••••••" class="w-full bg-bg border border-border rounded-lg px-4 py-3 text-sm text-white placeholder-muted focus:outline-none focus:border-primary transition-all">
+        </div>
+        <button id="login-btn" onclick="doLogin()" class="w-full bg-primary hover:bg-primary-hover text-white font-semibold py-3 rounded-lg transition-all">
+          Iniciar sesión
+        </button>
+        <div id="login-error" class="hidden text-sm text-emergency text-center mt-2"></div>
+      </div>
+      <div class="mt-6 text-center">
+        <p class="text-sm text-muted">¿No tienes cuenta? <a href="#" onclick="toast('Registro (demo)'); return false;" class="text-primary hover:underline">Regístrate</a></p>
+      </div>
+      <div class="mt-4 p-3 rounded-lg bg-bg border border-border text-center">
+        <p class="text-xs text-muted">Demo: usa cualquier correo y contraseña</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-surface text-white px-6 py-3 rounded-lg border border-border text-sm font-semibold opacity-0 pointer-events-none transition-all z-50 shadow-xl"></div>
+
+  <script>
+  function toast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.opacity = '1';
+    t.style.transform = 'translate(-50%, 0)';
+    setTimeout(() => { t.style.opacity = '0'; t.style.transform = 'translate(-50%, 18px)'; }, 2200);
+  }
+  </script>
+
+<script>
+async function doLogin() {
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+  const btn = document.getElementById('login-btn');
+  const errEl = document.getElementById('login-error');
+
+  if (!email || !password) {
+    errEl.textContent = 'Completa correo y contraseña';
+    errEl.classList.remove('hidden');
+    return;
+  }
+
+  btn.textContent = 'Iniciando...';
+  btn.disabled = true;
+  errEl.classList.add('hidden');
+
+  if (window.KavariSupabase) {
+    const { data, error } = await KavariSupabase.signIn(email, password);
+    if (error) {
+      // Fallback: demo mode (any credentials work)
+      console.warn('Supabase auth failed, using demo mode:', error.message);
+      // Set demo user
+      if (window.KavariStore) {
+        KavariStore.setCurrentUser('demo_' + btoa(email).slice(0, 8));
+        await KavariStore.initStore();
+      }
+      btn.textContent = 'Iniciar sesión';
+      btn.disabled = false;
+      location.href = 'inicio.html';
+      return;
+    }
+    // Set current user from Supabase
+    if (window.KavariStore && data?.user) {
+      KavariStore.setCurrentUser(data.user.id);
+      await KavariStore.initStore();
+    }
+    location.href = 'inicio.html';
+  } else {
+    // No Supabase, demo mode
+    if (window.KavariStore) {
+      KavariStore.setCurrentUser('demo_' + btoa(email).slice(0, 8));
+      await KavariStore.initStore();
+    }
+    location.href = 'inicio.html';
+  }
+}
+
+function openHelpModal() {
+  document.getElementById('help-modal').classList.remove('hidden');
+  document.getElementById('help-modal').classList.add('flex');
+}
+function closeHelpModal() {
+  document.getElementById('help-modal').classList.add('hidden');
+  document.getElementById('help-modal').classList.remove('flex');
+}
+</script>
+
+<!-- Help Center Modal -->
+<div id="help-modal" class="fixed inset-0 bg-black/70 z-[70] hidden flex items-center justify-center p-4" style="background: rgba(6,14,31,0.8); backdrop-filter: blur(8px);">
+  <div class="bg-surface border border-border rounded-2xl max-w-lg w-full p-6 relative max-h-[90vh] overflow-y-auto" style="background: #102540;">
+    <button onclick="closeHelpModal()" class="absolute top-4 right-4 text-muted hover:text-white p-1.5 rounded-lg hover:bg-surface transition-all">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+    <h3 class="text-xl font-bold mb-4">Centro de ayuda</h3>
+    <div class="space-y-4">
+      <div class="bg-bg border border-border rounded-xl p-4">
+        <h4 class="text-sm font-bold mb-2">¿Cómo funciona KAVARI?</h4>
+        <p class="text-xs text-muted">KAVARI te acompaña antes, durante y después de tu viaje. Planifica tu itinerario, descubre destinos, gestiona tu presupuesto y accede a emergencias.</p>
+      </div>
+      <div class="bg-bg border border-border rounded-xl p-4">
+        <h4 class="text-sm font-bold mb-2">Preguntas frecuentes</h4>
+        <div class="space-y-2 text-xs text-muted">
+          <div><strong class="text-white">¿Necesito cuenta?</strong> No, funciona sin registro. Tus datos se guardan localmente.</div>
+          <div><strong class="text-white">¿Funciona sin internet?</strong> Sí, si guardaste tu viaje. El mapa, traductor y KARI necesitan conexión.</div>
+          <div><strong class="text-white">¿Los precios son exactos?</strong> Son estimados. Verifica con el proveedor.</div>
+          <div><strong class="text-white">¿KAVARI vende eSIM?</strong> No, solo te guía a proveedores como Airalo y Holafly.</div>
+        </div>
+      </div>
+      <div class="bg-bg border border-border rounded-xl p-4">
+        <h4 class="text-sm font-bold mb-2">Contacto</h4>
+        <p class="text-xs text-muted">Escríbenos a: ayuda@kavari.com</p>
+        <p class="text-xs text-muted">WhatsApp: +507 6463-5619</p>
+      </div>
+      <button onclick="closeHelpModal()" class="w-full bg-primary hover:bg-primary-hover text-white font-semibold py-2.5 rounded-lg transition-all min-h-[44px]">Cerrar</button>
+    </div>
+  </div>
+</div>
+</body>
+</html>

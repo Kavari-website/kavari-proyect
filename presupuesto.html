@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KAVARI · Mi presupuesto</title>
+<script>
+window.tailwind = window.tailwind || {};
+window.tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        bg: '#0A1A2F',
+        surface: '#102540',
+        border: 'rgba(46,196,241,0.15)',
+        'border-hover': 'rgba(46,196,241,0.4)',
+        primary: '#1E6FB8',
+        'primary-hover': '#155a96',
+        accent: '#2EC4F1',
+        text: '#FFFFFF',
+        muted: '#94A3B8',
+        emergency: '#E5484D',
+        star: '#FBBF24',
+        saved: '#10B981',
+        warning: '#F97316',
+        orange: '#F97316',
+      },
+      fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+    }
+  }
+}
+
+// === AI ITINERARY GENERATION ===
+let aiInterests = [];
+let aiPlan = null;
+
+document.querySelectorAll('.ai-interest').forEach(btn => {
+  btn.addEventListener('click', () => {
+    btn.classList.toggle('active');
+    const interest = btn.getAttribute('data-interest');
+    if (btn.classList.contains('active')) {
+      btn.classList.add('bg-primary', 'text-white', 'border-primary');
+      btn.classList.remove('text-muted');
+      aiInterests.push(interest);
+    } else {
+      btn.classList.remove('bg-primary', 'text-white', 'border-primary');
+      btn.classList.add('text-muted');
+      aiInterests = aiInterests.filter(i => i !== interest);
+    }
+  });
+});
+
+
+let aiLocation = null;
+function useAILocation() {
+  if (!navigator.geolocation) { toast('Tu navegador no soporta geolocalización'); return; }
+  document.getElementById('ai-loc-status').textContent = 'Buscando...';
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      aiLocation = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      document.getElementById('ai-loc-status').textContent = 'Ubicación obtenida';
+      toast('Ubicación obtenida');
+    },
+    () => {
+      document.getElementById('ai-loc-status').textContent = 'No se pudo obtener';
+      toast('No se pudo obtener la ubicación');
+    },
+    { enableHighAccuracy: true, timeout: 10000 }
+  );
+}
+
+async function generateAIItinerary() {
+  // Auto-use location if sharing is enabled
+  const locSharing = localStorage.getItem('kavari_loc_sharing') === 'true';
+  if (locSharing && !aiLocation) {
+    try {
+      const pos = await new Promise((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 10000 });
+      });
+      aiLocation = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      document.getElementById('ai-loc-status').textContent = 'Ubicación obtenida automáticamente';
+    } catch (e) {
+      document.getElementById('ai-loc-status').textContent = 'Sin ubicación';
+    }
+  }
+  const dias = parseInt(document.getElementById('ai-dias').value) || 3;
+  const presupuesto = parseFloat(document.getElementById('ai-presupuesto').value) || 100;
+  const estilo = document.getElementById('ai-estilo').value;
+  const pais = (typeof KavariStore !== 'undefined') ? KavariStore.obtener('viaje.pais') : 'Panamá';
+
+  document.getElementById('ai-loading').classList.remove('hidden');
+  document.getElementById('ai-result').classList.add('hidden');
+  document.getElementById('ai-apply-btn').classList.add('hidden');
+
+  try {
+    const result = await KavariGemini.generarItinerarioIA({
+      dias, presupuestoDiario: presupuesto, estilo,
+      intereses: aiInterests.length > 0 ? aiInterests : ['cultura', 'gastronomia'],
+      pais,
+      lat: aiLocation?.lat,
+      lng: aiLocation?.lng,
+    });
+
+    if (result.error) {
+      document.getElementById('ai-loading').classList.add('hidden');
+      const resultEl = document.getElementById('ai-result');
+      resultEl.innerHTML = `<div class="text-sm text-emergency">${result.error}</div>`;
+      resultEl.classList.remove('hidden');
+      return;
+    }
+
+    aiPlan = result.data;
+    const resultEl = document.getElementById('ai-result');
+    resultEl.innerHTML = aiPlan.dias.map(d => `
+      <div class="bg-bg border border-border rounded-xl p-4">
+        <div class="text-sm font-bold mb-2">Día ${d.numero}: ${d.titulo}</div>
+        <div class="space-y-2">
+          ${d.actividades.map(a => `
+            <div class="flex items-center gap-2 text-xs">
+              <span class="text-accent font-bold w-12">${a.hora}</span>
+              <span class="flex-1">${a.titulo} · ${a.lugar}</span>
+              <span class="text-muted">${a.precioEstimado === 0 ? 'Gratis' : '~' + a.precioEstimado + ' USD'}</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `).join('');
+    resultEl.classList.remove('hidden');
+    document.getElementById('ai-apply-btn').classList.remove('hidden');
+    document.getElementById('ai-loading').classList.add('hidden');
+  } catch (e) {
+    document.getElementById('ai-loading').classList.add('hidden');
+    const resultEl = document.getElementById('ai-result');
+    resultEl.innerHTML = `<div class="text-sm text-emergency">Error: ${e.message}</div>`;
+    resultEl.classList.remove('hidden');
+  }
+}
+
+async function applyAIItinerary() {
+  if (!aiPlan) { toast('Genera un itinerario primero'); return; }
+  if (typeof KavariData === 'undefined') { toast('Error: KavariData no disponible'); return; }
+  
+  const data = KavariData.loadData();
+  if (!data) { toast('No se pudo cargar los datos'); return; }
+  
+  // Replace activities and clear linked gastos
+  data.actividades = [];
+  data.gastos = data.gastos.filter(g => g.origen === 'manual');
+  let totalActs = 0;
+  aiPlan.dias.forEach(d => {
+    d.actividades.forEach(a => {
+      data.actividades.push({
+        id: data.nextActId++, dia: d.numero, hora: a.hora, titulo: a.titulo, lugar: a.lugar,
+        categoria: a.categoria || 'actividades', precioEstimado: a.precioEstimado || 0,
+        aproximado: a.aproximado !== false, lat: a.lat || 8.98, lng: a.lng || -79.52,
+        foto: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=400&q=80',
+        completada: false, gastoId: null,
+      });
+      totalActs++;
+    });
+  });
+  // Update trip dates
+  if (aiPlan.dias.length > 0) {
+    data.totalDias = aiPlan.dias.length;
+    data.diaHoy = 1;
+  }
+  // Save to localStorage (synchronous)
+  localStorage.setItem('kavari', JSON.stringify(data));
+  // Also save to separate key as backup
+  localStorage.setItem('kavari_ai_itinerary', JSON.stringify({ dias: aiPlan.dias, fecha: new Date().toISOString() }));
+  
+  toast('Itinerario aplicado · ' + totalActs + ' actividades guardadas');
+  
+  // Redirect after short delay
+  await new Promise(resolve => setTimeout(resolve, 1000));
+  window.location.href = 'itinerario.html';
+}
+
+</script>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="js/kavari-data.js"></script>
+<script src="js/supabase.js"></script>
+<script src="js/gemini.js"></script>
+<style>
+  body { font-family: 'Inter', system-ui, sans-serif; background: #0A1A2F; color: #FFFFFF; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: #0A1A2F; }
+  ::-webkit-scrollbar-thumb { background: #1E293B; border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: #2EC4F1; }
+  .sidebar-item:hover { background: rgba(30,111,184,0.15); }
+  .sidebar-item.active { background: #1E6FB8; color: #FFFFFF; }
+  .card-hover:hover { border-color: rgba(46,196,241,0.4); }
+  .icon { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .icon-sm { width: 16px; height: 16px; }
+  .icon-lg { width: 24px; height: 24px; }
+  .modal-overlay { backdrop-filter: blur(4px); }
+  .toast { transition: all .3s; }
+  .progress-bar { transition: width .5s ease; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .animate-spin { animation: spin 1s linear infinite; }
+  @media (max-width: 767px) {
+    .mobile-planner-tabs { display: flex; }
+  }
+</style>
+<link rel="stylesheet" href="css/kavari-design.css?v=2">
+<script src="js/config.js"></script>
+<script>
+// Try to load local config (gitignored, contains real keys)
+(function() {
+  var s = document.createElement('script');
+  s.src = 'js/config.local.js';
+  s.onerror = function() { console.log('config.local.js not found, using defaults'); };
+  document.head.appendChild(s);
+})();
+</script>
+  <link rel="icon" type="image/png" href="img/logo-icono.png">
+</head>
+<body class="min-h-screen">
+
+<!-- Sidebar -->
+<aside id="sidebar" class="fixed left-0 top-0 h-screen w-[250px] bg-surface border-r border-border z-50 hidden md:flex flex-col sidebar-premium">
+  <div class="sidebar-logo" style="padding: 24px 16px 20px;">
+    <a href="inicio.html" style="display: block;">
+      <img src="img/logo-kavari-horizontal-blanco.png" alt="KAVARI" style="width: 100%; max-width: 220px; height: auto; display: block;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-accent items-center justify-center shadow-lg shadow-primary/30" style="display:none">
+        <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+      </div>
+    </a>
+  </div>  <div class="px-4 py-3 border-b border-border">
+    <div class="flex items-center gap-2 text-sm text-muted bg-bg rounded-lg px-3 py-2 border border-border cursor-pointer hover:border-accent transition-all">
+      <svg class="icon-sm" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+      <span>Panamá</span>
+      <svg class="icon-sm ml-auto" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+    </div>
+  </div>
+  <nav class="flex-1 overflow-y-auto p-4 space-y-6">
+    <div>
+      <div class="text-xs font-semibold text-muted uppercase tracking-wider mb-2 px-2">Mi Viaje</div>
+      <div class="space-y-1">
+        <a href="inicio.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg> Inicio del viaje
+        </a>
+        <a href="explorar.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Explorar
+        </a>
+        <a href="explorar.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg> Mis favoritos
+        </a>
+        <a href="reservas.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> Mis reservas
+        </a>
+        <a href="configuracion.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> Mi perfil
+        </a>
+      </div>
+    </div>
+    <div>
+      <div class="text-xs font-semibold text-muted uppercase tracking-wider mb-2 px-2">Planner</div>
+      <div class="space-y-1">
+        <a href="itinerario.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> Mi itinerario
+        </a>
+        <a href="presupuesto.html" class="sidebar-item active flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg> Mi presupuesto
+        </a>
+        <a href="antes-de-viajar.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg> Antes de viajar
+        </a>
+        <a href="traductor.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><path d="M5 8l6 6"/><path d="M4 14l6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="M22 22l-5-10-5 10"/><path d="M14 18h6"/></svg> Traductor
+        </a>
+      </div>
+    </div>
+    <div>
+      <div class="text-xs font-semibold text-muted uppercase tracking-wider mb-2 px-2">SafeTrip</div>
+      <div class="space-y-1">
+        <a href="emergencia.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Emergencia
+        </a>
+        <a href="documentos.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg> Documentos y alertas
+        </a>
+      </div>
+    </div>
+    <div>
+      <div class="text-xs font-semibold text-muted uppercase tracking-wider mb-2 px-2">Connect</div>
+      <div class="space-y-1">
+        <a href="servicios.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg> Servicios
+        </a>
+        <a href="tours.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg> Tours y guías
+        </a>
+        <a href="reservas.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> Mis reservas
+        </a>
+      </div>
+    </div>
+    <div>
+      <div class="text-xs font-semibold text-muted uppercase tracking-wider mb-2 px-2">Ayuda</div>
+      <div class="space-y-1">
+        <a href="#" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all" onclick="openHelpModal(); return false;">
+          <svg class="icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Centro de ayuda
+        </a>
+        <a href="#" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all" onclick="toast('Configuración'); return false;">
+          <svg class="icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> Configuración
+        </a>
+      </div>
+    </div>
+  </nav>
+  <div class="p-4 border-t border-border">
+    <div class="text-xs text-muted text-center">KAVARI · Explora · Planifica · Viaja mejor</div>
+  </div>
+</aside>
+
+<button id="mobile-menu-btn" class="md:hidden fixed top-4 left-4 z-50 p-2 rounded-lg bg-surface border border-border text-white">
+  <svg class="icon" viewBox="0 0 24 24"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+</button>
+
+<!-- Main content -->
+<div class="md:ml-[250px] min-h-screen flex flex-col">
+  <!-- Header -->
+  <header class="sticky top-0 z-40 bg-bg border-b border-border px-6 py-3 flex items-center gap-4 header-premium">
+    <div class="flex items-center gap-2 text-sm">
+      <span class="text-muted">Planner</span>
+      <svg class="icon-sm text-muted" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+      <span class="text-white font-medium">Mi presupuesto</span>
+    </div>
+    <div class="flex-1 max-w-md mx-4">
+      <div class="relative">
+        <svg class="icon-sm text-muted absolute left-3 top-1/2 -translate-y-1/2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" placeholder="Buscar..." class="w-full bg-surface border border-border rounded-lg pl-10 pr-4 py-2 text-sm text-white placeholder-muted focus:outline-none focus:border-accent transition-all">
+      </div>
+    </div>
+    <div class="flex items-center gap-3">
+      <button onclick="location.href='tel:911'" class="flex items-center gap-2 bg-emergency hover:bg-red-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition-all min-h-[44px]">
+        <svg class="icon-sm" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg> Emergencia 911
+      </button>
+      <button class="p-2 rounded-lg hover:bg-surface transition-all text-muted hover:text-white relative">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span class="absolute top-1 right-1 w-2 h-2 bg-accent rounded-full"></span>
+      </button>
+      <div class="flex items-center gap-2 cursor-pointer hover:bg-surface rounded-lg px-2 py-1 transition-all">
+        <div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-sm font-bold">R</div>
+        <span class="text-sm font-medium hidden lg:block">Rafael</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 p-6 pb-20 md:pb-6">
+    <!-- Page header -->
+    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6">
+      <div>
+        <div class="text-xs font-bold text-star uppercase tracking-wider mb-1">KAVARI PLANNER</div>
+        <h1 class="text-3xl font-bold">Mi presupuesto</h1>
+        <p class="text-muted text-sm mt-1">Panamá · 500 USD · 5 días</p>
+      </div>
+      <div class="flex flex-wrap gap-2 items-center">
+        <div class="flex items-center gap-2 bg-surface border border-border rounded-lg px-3 py-2">
+          <span class="text-xs text-muted">Ver en:</span>
+          <button id="currency-usd" class="text-xs px-2 py-1 rounded bg-primary text-white font-semibold">USD</button>
+          <button id="currency-cop" class="text-xs px-2 py-1 rounded text-muted hover:text-white">COP</button>
+        </div>
+        <button id="add-expense-btn" class="bg-primary hover:bg-primary-hover text-white text-sm font-semibold px-4 py-2.5 rounded-lg transition-all min-h-[44px] flex items-center gap-2">
+          <svg class="icon-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> + Agregar gasto
+        </button>
+      </div>
+    </div>
+
+    <!-- Summary cards -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+      <div class="bg-surface border border-border rounded-xl p-5">
+        <div class="text-xs text-muted mb-1">Presupuesto total</div>
+        <div class="text-2xl font-bold text-primary" id="total-budget">500 USD</div>
+      </div>
+      <div class="bg-surface border border-border rounded-xl p-5">
+        <div class="text-xs text-muted mb-1">Gastado</div>
+        <div class="text-2xl font-bold text-emergency" id="total-spent">125 USD</div>
+      </div>
+      <div class="bg-surface border border-border rounded-xl p-5">
+        <div class="text-xs text-muted mb-1">Disponible</div>
+        <div class="text-2xl font-bold text-saved" id="total-available">375 USD</div>
+      </div>
+      <div class="bg-surface border border-border rounded-xl p-5">
+        <div class="text-xs text-muted mb-1">Límite diario</div>
+        <div class="text-2xl font-bold" id="daily-limit">100 USD</div>
+      </div>
+    </div>
+
+    <!-- Plan vs gastado chart -->
+    <div class="bg-surface border border-border rounded-xl p-6 mb-6">
+      <h2 class="text-lg font-bold mb-4">Plan vs. gastado por día</h2>
+      <div id="plan-chart" class="space-y-3">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+
+    <!-- Category breakdown -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+      <div class="bg-surface border border-border rounded-xl p-6">
+        <h2 class="text-lg font-bold mb-4">Por categoría (registrado)</h2>
+        <div id="cat-breakdown" class="space-y-3">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+      <div class="bg-surface border border-border rounded-xl p-6">
+        <h2 class="text-lg font-bold mb-4">Por categoría (estimado)</h2>
+        <div id="cat-est-breakdown" class="space-y-3">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Recent expenses -->
+    <div class="bg-surface border border-border rounded-xl p-6 mb-6">
+      <h2 class="text-lg font-bold mb-4">Últimos gastos</h2>
+      <div id="recent-expenses" class="space-y-3">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+
+    <!-- Remaining days info -->
+    <div class="bg-surface border border-border rounded-xl p-6 mb-6">
+      <h2 class="text-lg font-bold mb-4">Resumen del viaje</h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+        <div class="bg-bg border border-border rounded-lg p-3">
+          <div class="text-xs text-muted mb-1">Días restantes</div>
+          <div class="text-lg font-bold" id="days-remaining">4</div>
+        </div>
+        <div class="bg-bg border border-border rounded-lg p-3">
+          <div class="text-xs text-muted mb-1">Promedio disponible/día</div>
+          <div class="text-lg font-bold" id="avg-daily">93.75 USD</div>
+        </div>
+        <div class="bg-bg border border-border rounded-lg p-3">
+          <div class="text-xs text-muted mb-1">Estimado total</div>
+          <div class="text-lg font-bold" id="total-estimated">0 USD</div>
+        </div>
+      </div>
+    </div>
+    <!-- AI Itinerary Generator -->
+    <div class="bg-surface border border-border rounded-2xl p-6 mb-6">
+      <div class="flex items-center gap-3 mb-4">
+        <img src="img/vari.png" alt="VARI" width="48" height="48" class="w-12 h-12 object-contain" onerror="this.onerror=null;this.src='img/vari.svg';this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="w-12 h-12 rounded-xl bg-primary/20 items-center justify-center" style="display:none">
+          <svg class="w-7 h-7 text-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 0 1 10 10c0 4-2.5 7.5-6 9l-1-3h-6l-1 3c-3.5-1.5-6-5-6-9A10 10 0 0 1 12 2z"/></svg>
+        </div>
+        <div>
+          <h2 class="text-lg font-bold">Generar itinerario con IA</h2>
+          <p class="text-xs text-muted">VARI te ayuda a planificar</p>
+        </div>
+      </div>
+      <p class="text-sm text-muted mb-4">Llena los datos de tu viaje y la IA armará tu itinerario.</p>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+        <div>
+          <label class="text-xs text-muted mb-1 block">Días de viaje</label>
+          <input type="number" id="ai-dias" min="1" max="14" value="3" class="w-full bg-bg border border-border rounded-lg px-4 py-2.5 text-sm text-white focus:outline-none focus:border-accent transition-all">
+        </div>
+        <div>
+          <label class="text-xs text-muted mb-1 block">Presupuesto por día (USD)</label>
+          <input type="number" id="ai-presupuesto" min="10" step="5" value="100" class="w-full bg-bg border border-border rounded-lg px-4 py-2.5 text-sm text-white focus:outline-none focus:border-accent transition-all">
+        </div>
+        <div>
+          <label class="text-xs text-muted mb-1 block">Estilo de viaje</label>
+          <select id="ai-estilo" class="w-full bg-bg border border-border rounded-lg px-4 py-2.5 text-sm text-white focus:outline-none focus:border-accent transition-all">
+            <option value="tranquilo">Tranquilo (máx 3 actividades/día)</option>
+            <option value="normal" selected>Normal (4 actividades/día)</option>
+            <option value="intenso">Intenso (5 actividades/día)</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-xs text-muted mb-1 block">Intereses</label>
+          <div class="flex flex-wrap gap-2">
+            <button class="ai-interest px-3 py-1.5 rounded-full border border-border text-xs text-muted hover:border-accent transition-all" data-interest="cultura">Cultura</button>
+            <button class="ai-interest px-3 py-1.5 rounded-full border border-border text-xs text-muted hover:border-accent transition-all" data-interest="playa">Playa</button>
+            <button class="ai-interest px-3 py-1.5 rounded-full border border-border text-xs text-muted hover:border-accent transition-all" data-interest="gastronomia">Gastronomía</button>
+            <button class="ai-interest px-3 py-1.5 rounded-full border border-border text-xs text-muted hover:border-accent transition-all" data-interest="naturaleza">Naturaleza</button>
+            <button class="ai-interest px-3 py-1.5 rounded-full border border-border text-xs text-muted hover:border-accent transition-all" data-interest="historia">Historia</button>
+          </div>
+        </div>
+      </div>
+      <div id="ai-loading" class="hidden text-center py-4">
+        <svg class="icon animate-spin mx-auto mb-2 text-accent" viewBox="0 0 24 24"><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="7.76" y2="7.76"/><line x1="16.24" y1="16.24" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/><line x1="4.93" y1="19.07" x2="7.76" y2="16.24"/><line x1="16.24" y1="7.76" x2="19.07" y2="4.93"/></svg>
+        <div class="text-sm text-muted">La IA está armando tu itinerario...</div>
+      </div>
+      <div id="ai-result" class="hidden space-y-3 mb-4">
+        <!-- Rendered by JS -->
+      </div>
+      <div class="flex items-center gap-2 mb-2">
+        <button onclick="useAILocation()" class="text-xs bg-surface border border-border hover:border-accent text-white px-3 py-1.5 rounded-lg transition-all min-h-[36px] flex items-center gap-1">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg> Usar mi ubicación
+        </button>
+        <span id="ai-loc-status" class="text-xs text-muted"></span>
+      </div>
+      <div class="flex gap-2">
+        <button id="ai-generate-btn" onclick="generateAIItinerary()" class="bg-primary hover:bg-primary-hover text-white text-sm font-semibold px-6 py-2.5 rounded-lg transition-all min-h-[44px] flex items-center gap-2">
+          <svg class="icon-sm" viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 1 10 10c0 4-2.5 7.5-6 9l-1-3h-6l-1 3c-3.5-1.5-6-5-6-9A10 10 0 0 1 12 2z"/></svg> Generar con IA
+        </button>
+        <button id="ai-apply-btn" onclick="applyAIItinerary()" class="hidden bg-saved hover:bg-green-600 text-white text-sm font-semibold px-6 py-2.5 rounded-lg transition-all min-h-[44px]">Aplicar itinerario</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Add expense modal -->
+<div id="expense-modal" class="fixed inset-0 bg-black/70 z-[70] hidden modal-overlay flex items-center justify-center p-4">
+  <div class="bg-surface border border-border rounded-2xl max-w-md w-full p-6 relative max-h-[90vh] overflow-y-auto" style="background: #102540;">
+    <button onclick="closeExpenseModal()" class="absolute top-4 right-4 text-muted hover:text-white">
+      <svg class="icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+    <h3 class="text-xl font-bold mb-4">Agregar gasto</h3>
+    <div class="space-y-4">
+      <div>
+        <label class="text-xs text-muted mb-1 block">Descripción</label>
+        <input type="text" id="exp-desc" placeholder="Descripción del gasto" class="w-full bg-bg border border-border rounded-lg px-4 py-2.5 text-sm text-white placeholder-muted focus:outline-none focus:border-accent transition-all">
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="text-xs text-muted mb-1 block">Monto (USD)</label>
+          <input type="number" id="exp-monto" min="0" step="0.5" class="w-full bg-bg border border-border rounded-lg px-4 py-2.5 text-sm text-white focus:outline-none focus:border-accent transition-all">
+        </div>
+        <div>
+          <label class="text-xs text-muted mb-1 block">Día</label>
+          <select id="exp-dia" class="w-full bg-bg border border-border rounded-lg px-4 py-2.5 text-sm text-white focus:outline-none focus:border-accent transition-all">
+            <!-- Filled by JS -->
+          </select>
+        </div>
+      </div>
+      <div>
+        <label class="text-xs text-muted mb-1 block">Categoría</label>
+        <select id="exp-cat" class="w-full bg-bg border border-border rounded-lg px-4 py-2.5 text-sm text-white focus:outline-none focus:border-accent transition-all">
+          <option value="comida">Comida</option>
+          <option value="actividades">Actividades</option>
+          <option value="transporte">Transporte</option>
+          <option value="compras">Compras</option>
+        </select>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="closeExpenseModal()" class="flex-1 border border-border text-muted hover:text-white text-sm font-semibold py-2.5 rounded-lg transition-all min-h-[44px]">Cancelar</button>
+        <button onclick="saveExpense()" class="flex-1 bg-primary hover:bg-primary-hover text-white text-sm font-semibold py-2.5 rounded-lg transition-all min-h-[44px]">Guardar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-surface text-white px-6 py-3 rounded-lg border border-border text-sm font-semibold opacity-0 pointer-events-none transition-all z-50 shadow-xl"></div>
+
+<!-- Mobile bottom nav -->
+<nav class="md:hidden fixed bottom-0 left-0 right-0 bg-surface border-t border-border z-40 flex justify-around py-2 bottom-nav-premium">
+  <a href="inicio.html" class="flex flex-col items-center gap-1 text-muted text-xs min-h-[44px] justify-center">
+    <svg class="icon-sm" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg> Inicio
+  </a>
+  <a href="explorar.html" class="flex flex-col items-center gap-1 text-muted text-xs min-h-[44px] justify-center">
+    <svg class="icon-sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Explorar
+  </a>
+  <a href="itinerario.html" class="flex flex-col items-center gap-1 text-muted text-xs min-h-[44px] justify-center">
+    <svg class="icon-sm" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> Planner
+  </a>
+  <a href="emergencia.html" class="flex flex-col items-center gap-1 text-muted text-xs min-h-[44px] justify-center">
+    <svg class="icon-sm" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> SafeTrip
+  </a>
+  <a href="tours.html" class="flex flex-col items-center gap-1 text-muted text-xs min-h-[44px] justify-center">
+    <svg class="icon-sm" viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg> Connect
+  </a>
+</nav>
+
+<!-- Mobile planner tabs -->
+<div class="md:hidden fixed bottom-14 left-0 right-0 bg-surface border-t border-border z-30 flex justify-around py-1">
+  <a href="itinerario.html" class="text-xs text-muted px-2 py-1">Itinerario</a>
+  <a href="presupuesto.html" class="text-xs text-accent font-semibold px-2 py-1">Presupuesto</a>
+  <a href="antes-de-viajar.html" class="text-xs text-muted px-2 py-1">Antes de viajar</a>
+  <a href="traductor.html" class="text-xs text-muted px-2 py-1">Traductor</a>
+</div>
+
+<script>
+// === STATE ===
+let data = KavariData.loadData();
+let currency = data.monedaUsuario || 'COP';
+
+// === INIT ===
+function init() {
+  renderAll();
+  KavariData.onKavariUpdate((newData) => {
+    data = newData;
+    renderAll();
+  });
+}
+
+function renderAll() {
+  renderSummaryCards();
+  renderPlanChart();
+  renderCatBreakdown();
+  renderRecentExpenses();
+  renderTripSummary();
+}
+
+// === SUMMARY CARDS ===
+function renderSummaryCards() {
+  const total = data.presupuestoTotal;
+  const spent = KavariData.totalGastado(data);
+  const avail = KavariData.disponible(data);
+  const limit = KavariData.limiteDiario(data);
+  const sym = currency === 'USD' ? 'USD' : 'USD';
+  document.getElementById('total-budget').textContent = `${total} USD`;
+  document.getElementById('total-spent').textContent = `${spent} USD`;
+  document.getElementById('total-available').textContent = `${avail} USD`;
+  document.getElementById('daily-limit').textContent = `${Math.round(limit)} USD`;
+}
+
+// === PLAN CHART ===
+function renderPlanChart() {
+  const container = document.getElementById('plan-chart');
+  container.innerHTML = '';
+  for (let d = 1; d <= data.totalDias; d++) {
+    const est = KavariData.estimadoDelDia(data, d);
+    const reg = KavariData.registradoDelDia(data, d);
+    const limite = KavariData.limiteDiario(data);
+    const estPct = Math.min(100, (est / limite) * 100);
+    const regPct = Math.min(100, (reg / limite) * 100);
+    const diaInfo = data.dias.find(x => x.numero === d);
+    const isToday = d === data.diaHoy;
+
+    const row = document.createElement('div');
+    row.className = 'flex items-center gap-3';
+    row.innerHTML = `
+      <div class="text-xs font-bold w-12 text-muted">${isToday ? 'Hoy' : 'Día ' + d}</div>
+      <div class="flex-1">
+        <div class="flex items-center gap-2 mb-1">
+          <div class="text-xs text-muted w-16">Estimado</div>
+          <div class="flex-1 bg-bg rounded-full h-2 overflow-hidden">
+            <div class="h-2 rounded-full bg-primary/60" style="width:${estPct}%"></div>
+          </div>
+          <div class="text-xs font-semibold w-16 text-right">${est} USD</div>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="text-xs text-muted w-16">Registrado</div>
+          <div class="flex-1 bg-bg rounded-full h-2 overflow-hidden">
+            <div class="h-2 rounded-full bg-accent" style="width:${regPct}%"></div>
+          </div>
+          <div class="text-xs font-semibold w-16 text-right">${reg} USD</div>
+        </div>
+      </div>
+    `;
+    container.appendChild(row);
+  }
+}
+
+// === CATEGORY BREAKDOWN ===
+function renderCatBreakdown() {
+  const container = document.getElementById('cat-breakdown');
+  const cats = ['comida', 'actividades', 'transporte', 'compras'];
+  const labels = { comida: 'Comida', actividades: 'Actividades', transporte: 'Transporte', compras: 'Compras' };
+  const colors = { comida: 'bg-primary', actividades: 'bg-accent', transporte: 'bg-star', compras: 'bg-saved' };
+  const total = KavariData.totalGastado(data);
+
+  container.innerHTML = cats.map(cat => {
+    const val = KavariData.porCategoriaTotal(data, cat, 'registrado');
+    const pct = total > 0 ? Math.round((val / total) * 100) : 0;
+    return `
+      <div>
+        <div class="flex items-center justify-between text-sm mb-1">
+          <div class="flex items-center gap-2">
+            <div class="w-3 h-3 rounded-full ${colors[cat]}"></div>
+            <span>${labels[cat]}</span>
+          </div>
+          <span class="font-semibold">${val} USD (${pct}%)</span>
+        </div>
+        <div class="w-full bg-bg rounded-full h-1.5 overflow-hidden">
+          <div class="h-1.5 rounded-full ${colors[cat]}" style="width:${pct}%"></div>
+        </div>
+      </div>
+    `;
+  }).join('') + `<div class="text-xs text-muted mt-2">Total registrado: ${total} USD</div>`;
+}
+
+function renderCatEstBreakdown() {
+  const container = document.getElementById('cat-est-breakdown');
+  const cats = ['comida', 'actividades', 'transporte', 'compras'];
+  const labels = { comida: 'Comida', actividades: 'Actividades', transporte: 'Transporte', compras: 'Compras' };
+  const colors = { comida: 'bg-primary', actividades: 'bg-accent', transporte: 'bg-star', compras: 'bg-saved' };
+  const total = KavariData.estimadoTotal(data);
+
+  container.innerHTML = cats.map(cat => {
+    const val = KavariData.porCategoriaTotal(data, cat, 'estimado');
+    const pct = total > 0 ? Math.round((val / total) * 100) : 0;
+    return `
+      <div>
+        <div class="flex items-center justify-between text-sm mb-1">
+          <div class="flex items-center gap-2">
+            <div class="w-3 h-3 rounded-full ${colors[cat]}"></div>
+            <span>${labels[cat]}</span>
+          </div>
+          <span class="font-semibold">${val} USD (${pct}%)</span>
+        </div>
+        <div class="w-full bg-bg rounded-full h-1.5 overflow-hidden">
+          <div class="h-1.5 rounded-full ${colors[cat]}" style="width:${pct}%"></div>
+        </div>
+      </div>
+    `;
+  }).join('') + `<div class="text-xs text-muted mt-2">Total estimado: ${total} USD</div>`;
+}
+
+// === RECENT EXPENSES ===
+function renderRecentExpenses() {
+  const container = document.getElementById('recent-expenses');
+  container.innerHTML = '';
+  const gastos = data.gastos.slice().sort((a,b) => b.id - a.id).slice(0, 10);
+  if (gastos.length === 0) {
+    container.innerHTML = '<div class="text-sm text-muted text-center py-4">Sin gastos registrados</div>';
+    return;
+  }
+  gastos.forEach(g => {
+    const diaInfo = data.dias.find(d => d.numero === g.dia);
+    const item = document.createElement('div');
+    item.className = 'flex items-center gap-3 p-3 rounded-lg bg-bg border border-border';
+    item.innerHTML = `
+      <div class="w-8 h-8 rounded-lg bg-primary/20 flex items-center justify-center flex-shrink-0">
+        <svg class="icon-sm text-primary" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+      </div>
+      <div class="flex-1 min-w-0">
+        <div class="text-sm font-semibold truncate">${g.descripcion}</div>
+        <div class="text-xs text-muted">Día ${g.dia} · ${g.categoria} · ${g.origen === 'itinerario' ? 'del itinerario' : 'manual'}</div>
+      </div>
+      <div class="text-sm font-bold text-accent">${g.monto} USD</div>
+      <button onclick="deleteExpense(${g.id})" class="p-1.5 rounded-lg hover:bg-surface text-muted hover:text-emergency transition-all">
+        <svg class="icon-sm" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+      </button>
+    `;
+    container.appendChild(item);
+  });
+}
+
+function deleteExpense(id) {
+  const gasto = data.gastos.find(g => g.id === id);
+  if (!gasto) return;
+  if (gasto.actividadId) {
+    const act = data.actividades.find(a => a.id === gasto.actividadId);
+    if (act) act.gastoId = null;
+  }
+  data.gastos = data.gastos.filter(g => g.id !== id);
+  KavariData.saveData(data);
+  toast('Gasto eliminado');
+}
+
+// === TRIP SUMMARY ===
+function renderTripSummary() {
+  document.getElementById('days-remaining').textContent = KavariData.diasRestantes(data);
+  document.getElementById('avg-daily').textContent = KavariData.promedioDisponiblePorDia(data).toFixed(2) + ' USD';
+  document.getElementById('total-estimated').textContent = KavariData.estimadoTotal(data) + ' USD';
+}
+
+// === CURRENCY ===
+document.getElementById('currency-usd').addEventListener('click', () => {
+  currency = 'USD';
+  data.monedaUsuario = 'USD';
+  KavariData.saveData(data);
+  document.getElementById('currency-usd').className = 'text-xs px-2 py-1 rounded bg-primary text-white font-semibold';
+  document.getElementById('currency-cop').className = 'text-xs px-2 py-1 rounded text-muted hover:text-white';
+  renderAll();
+});
+
+document.getElementById('currency-cop').addEventListener('click', () => {
+  currency = 'COP';
+  data.monedaUsuario = 'COP';
+  KavariData.saveData(data);
+  document.getElementById('currency-cop').className = 'text-xs px-2 py-1 rounded bg-primary text-white font-semibold';
+  document.getElementById('currency-usd').className = 'text-xs px-2 py-1 rounded text-muted hover:text-white';
+  renderAll();
+});
+
+// === ADD EXPENSE MODAL ===
+function openExpenseModal() {
+  const select = document.getElementById('exp-dia');
+  select.innerHTML = '';
+  for (let i = 1; i <= data.totalDias; i++) {
+    const opt = document.createElement('option');
+    opt.value = i;
+    opt.textContent = `Día ${i}`;
+    if (i === data.diaHoy) opt.selected = true;
+    select.appendChild(opt);
+  }
+  document.getElementById('exp-desc').value = '';
+  document.getElementById('exp-monto').value = '';
+  document.getElementById('exp-cat').value = 'comida';
+  document.getElementById('expense-modal').classList.remove('hidden');
+}
+
+function closeExpenseModal() {
+  document.getElementById('expense-modal').classList.add('hidden');
+}
+
+function saveExpense() {
+  const desc = document.getElementById('exp-desc').value.trim();
+  const monto = parseFloat(document.getElementById('exp-monto').value) || 0;
+  const dia = parseInt(document.getElementById('exp-dia').value);
+  const cat = document.getElementById('exp-cat').value;
+  if (!desc || monto <= 0) { toast('Completa descripción y monto'); return; }
+
+  const gastoId = data.nextGastoId++;
+  data.gastos.push({
+    id: gastoId, dia, fecha: data.dias.find(d => d.numero === dia)?.fecha || '',
+    descripcion: desc, categoria: cat, monto, origen: 'manual', actividadId: null,
+  });
+  KavariData.saveData(data);
+  closeExpenseModal();
+  toast('Gasto agregado');
+}
+
+document.getElementById('add-expense-btn').addEventListener('click', openExpenseModal);
+
+// === MOBILE MENU ===
+document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+  document.getElementById('sidebar').classList.toggle('hidden');
+  document.getElementById('sidebar').classList.toggle('flex');
+});
+
+// === TOAST ===
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.opacity = '1';
+  t.style.transform = 'translate(-50%, 0)';
+  setTimeout(() => {
+    t.style.opacity = '0';
+    t.style.transform = 'translate(-50%, 18px)';
+  }, 2500);
+}
+
+// === INIT ===
+document.addEventListener('DOMContentLoaded', () => {
+  // Set currency button state
+  if (currency === 'USD') {
+    document.getElementById('currency-usd').className = 'text-xs px-2 py-1 rounded bg-primary text-white font-semibold';
+    document.getElementById('currency-cop').className = 'text-xs px-2 py-1 rounded text-muted hover:text-white';
+  } else {
+    document.getElementById('currency-cop').className = 'text-xs px-2 py-1 rounded bg-primary text-white font-semibold';
+    document.getElementById('currency-usd').className = 'text-xs px-2 py-1 rounded text-muted hover:text-white';
+  }
+  init();
+});
+
+function openHelpModal() {
+  document.getElementById('help-modal').classList.remove('hidden');
+  document.getElementById('help-modal').classList.add('flex');
+}
+function closeHelpModal() {
+  document.getElementById('help-modal').classList.add('hidden');
+  document.getElementById('help-modal').classList.remove('flex');
+}
+
+function toggleKari() {
+  const panel = document.getElementById('kari-panel');
+  if (panel) panel.classList.toggle('hidden');
+}
+function openBotpressFull() {
+  window.open('https://cdn.botpress.cloud/webchat/v3.7/shareable.html?configUrl=https://files.bpcontent.cloud/2026/08/28/15/20260828152119-R3AVOYXO.json', '_blank', 'width=400,height=600');
+}
+</script>
+
+<!-- Help Center Modal -->
+<div id="help-modal" class="fixed inset-0 bg-black/70 z-[70] hidden flex items-center justify-center p-4" style="background: rgba(6,14,31,0.8); backdrop-filter: blur(8px);">
+  <div class="bg-surface border border-border rounded-2xl max-w-lg w-full p-6 relative max-h-[90vh] overflow-y-auto" style="background: #102540;">
+    <button onclick="closeHelpModal()" class="absolute top-4 right-4 text-muted hover:text-white p-1.5 rounded-lg hover:bg-surface transition-all">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+    <h3 class="text-xl font-bold mb-4">Centro de ayuda</h3>
+    <div class="space-y-4">
+      <div class="bg-bg border border-border rounded-xl p-4">
+        <h4 class="text-sm font-bold mb-2">¿Cómo funciona KAVARI?</h4>
+        <p class="text-xs text-muted">KAVARI te acompaña antes, durante y después de tu viaje. Planifica tu itinerario, descubre destinos, gestiona tu presupuesto y accede a emergencias.</p>
+      </div>
+      <div class="bg-bg border border-border rounded-xl p-4">
+        <h4 class="text-sm font-bold mb-2">Preguntas frecuentes</h4>
+        <div class="space-y-2 text-xs text-muted">
+          <div><strong class="text-white">¿Necesito cuenta?</strong> No, funciona sin registro. Tus datos se guardan localmente.</div>
+          <div><strong class="text-white">¿Funciona sin internet?</strong> Sí, si guardaste tu viaje. El mapa, traductor y KARI necesitan conexión.</div>
+          <div><strong class="text-white">¿Los precios son exactos?</strong> Son estimados. Verifica con el proveedor.</div>
+          <div><strong class="text-white">¿KAVARI vende eSIM?</strong> No, solo te guía a proveedores como Airalo y Holafly.</div>
+        </div>
+      </div>
+      <div class="bg-bg border border-border rounded-xl p-4">
+        <h4 class="text-sm font-bold mb-2">Contacto</h4>
+        <p class="text-xs text-muted">Escríbenos a: ayuda@kavari.com</p>
+        <p class="text-xs text-muted">WhatsApp: +507 6463-5619</p>
+      </div>
+      <button onclick="closeHelpModal()" class="w-full bg-primary hover:bg-primary-hover text-white font-semibold py-2.5 rounded-lg transition-all min-h-[44px]">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- KARI floating widget -->
+<div id="kari-widget" class="fixed bottom-20 md:bottom-6 right-4 md:right-6 z-50" style="animation: float 3s ease-in-out infinite;">
+  <div class="relative">
+    <div id="kari-bubble" class="absolute -top-12 right-0 bg-surface border border-border rounded-xl px-4 py-2 text-sm shadow-lg whitespace-nowrap hidden" style="background: #102540; backdrop-filter: blur(16px);">
+      ¿Te ayudo con tu plan?
+      <div class="absolute -bottom-2 right-6 w-3 h-3 bg-surface border-r border-b border-border rotate-45" style="background: #102540;"></div>
+    </div>
+    <button onclick="toggleKari()" aria-label="Abrir el chat con KARI, tu asistente de viaje" class="block hover:scale-110 transition-transform" style="background: transparent; border: none; filter: drop-shadow(0 8px 20px rgba(0,0,0,0.5)) drop-shadow(0 0 15px rgba(46,196,241,0.4));">
+      <img src="img/kari.png" alt="KARI" width="96" height="146" class="w-20 md:w-24 h-auto" style="background: transparent;" onerror="this.onerror=null;this.src='img/kari.svg'">
+    </button>
+  </div>
+</div>
+
+<!-- KARI chat panel (Botpress) -->
+<div id="kari-panel" class="fixed bottom-[12rem] md:bottom-44 right-4 md:right-6 w-[calc(100vw-2rem)] md:w-96 bg-surface border border-border rounded-2xl shadow-2xl z-50 hidden overflow-hidden" style="background: #102540; backdrop-filter: blur(24px);">
+  <div class="p-4 border-b border-border flex items-center justify-between">
+    <div class="flex items-center gap-2">
+      <img src="img/kari.png" alt="KARI" width="36" height="36" class="w-8 h-8 object-contain" onerror="this.onerror=null;this.src='img/kari.svg'">
+      <span class="font-bold text-sm">KARI · Botpress</span>
+    </div>
+    <div class="flex gap-2">
+      <button onclick="openBotpressFull()" class="text-muted hover:text-white p-1.5 rounded-lg hover:bg-surface transition-all" title="Abrir en ventana completa">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+      </button>
+      <button onclick="toggleKari()" class="text-muted hover:text-white p-1.5 rounded-lg hover:bg-surface transition-all">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="h-96">
+    <iframe src="https://cdn.botpress.cloud/webchat/v3.7/shareable.html?configUrl=https://files.bpcontent.cloud/2026/08/28/15/20260828152119-R3AVOYXO.json" width="100%" height="100%" frameborder="0"></iframe>
+  </div>
+</div>
+
+</body>
+</html>

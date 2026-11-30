@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KAVARI · Inicio del viaje</title>
+
+<script>
+window.tailwind = window.tailwind || {};
+window.tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        bg: '#0A1A2F', surface: '#102540', border: 'rgba(46,196,241,0.15)',
+        primary: '#1E6FB8', 'primary-hover': '#2580cc', accent: '#2EC4F1',
+        text: '#FFFFFF', muted: '#94A3B8', emergency: '#E5484D',
+        star: '#FBBF24', saved: '#10B981', warning: '#F97316',
+      },
+      fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+    }
+  }
+}
+</script>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="js/kavari-data.js"></script>
+<script src="js/supabase.js"></script>
+<script src="js/store.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/botpress.js"></script>
+<style>
+  body { font-family: 'Inter', system-ui, sans-serif; background: #0A1A2F; color: #FFFFFF; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: #0A1A2F; }
+  ::-webkit-scrollbar-thumb { background: #1E293B; border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: #2EC4F1; }
+  .sidebar-item:hover { background: rgba(30,111,184,0.15); }
+  .sidebar-item.active { background: #1E6FB8; color: #FFFFFF; }
+  .card-hover:hover { border-color: rgba(46,196,241,0.4); }
+  .icon { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .icon-sm { width: 16px; height: 16px; }
+  .icon-lg { width: 24px; height: 24px; }
+  .filter-btn.active { background: #1E6FB8; color: #FFFFFF; border-color: #1E6FB8; }
+  .filter-btn:not(.active) { background: transparent; border-color: rgba(46,196,241,0.15); color: #94A3B8; }
+  .filter-btn:not(.active):hover { border-color: #2EC4F1; color: #FFFFFF; }
+  .heart-btn { transition: all .2s; }
+  .heart-btn:hover { transform: scale(1.1); }
+  .kari-bubble { animation: float 3s ease-in-out infinite; }
+  @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+  .modal-overlay { backdrop-filter: blur(4px); }
+  .toast { transition: all .3s; }
+  .progress-bar { transition: width .5s ease; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .animate-spin { animation: spin 1s linear infinite; }
+  @media (max-width: 767px) { button, a, input, select, textarea { min-height: 44px; } }
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid #2EC4F1; outline-offset: 2px; }
+</style>
+<link rel="stylesheet" href="css/kavari-design.css?v=2">
+<script src="js/config.js"></script>
+<script>
+// Try to load local config (gitignored, contains real keys)
+(function() {
+  var s = document.createElement('script');
+  s.src = 'js/config.local.js';
+  s.onerror = function() { console.log('config.local.js not found, using defaults'); };
+  document.head.appendChild(s);
+})();
+</script>
+  <link rel="icon" type="image/png" href="img/logo-icono.png">
+</head>
+<body class="min-h-screen">
+
+<!-- Offline bar -->
+<div id="offline-bar" class="fixed top-0 left-0 right-0 bg-orange/90 text-white text-sm font-semibold py-2 px-4 text-center z-[60] hidden">
+  Sin conexión · viendo lo que guardaste
+</div>
+
+<!-- Sidebar -->
+<aside id="sidebar" class="fixed left-0 top-0 h-screen w-[250px] bg-surface border-r border-border z-50 hidden md:flex flex-col ">
+  <div class="sidebar-logo" style="padding: 24px 16px 20px;">
+    <a href="inicio.html" style="display: block;">
+      <img src="img/logo-kavari-horizontal-blanco.png" alt="KAVARI" style="width: 100%; max-width: 220px; height: auto; display: block;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-accent items-center justify-center shadow-lg shadow-primary/30" style="display:none">
+        <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+      </div>
+    </a>
+  </div>  <div class="px-4 py-3 border-b border-border">
+    <div class="flex items-center gap-2 text-sm text-muted bg-bg/50 rounded-xl px-3 py-2.5 border border-border cursor-pointer hover:border-accent transition-all">
+      
+      <span>Panamá</span>
+      <svg class="w-4 h-4 ml-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+    </div>
+  </div>
+  <nav class="flex-1 overflow-y-auto p-4 space-y-6">
+    <div>
+      <div class="text-xs font-bold text-star uppercase tracking-wider mb-2 px-2">Mi Viaje</div>
+      <div class="space-y-1">
+        <a href="inicio.html" class="sidebar-item active flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg> Inicio del viaje
+        </a>
+        <a href="explorar.html" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-muted transition-all">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Explorar
+        </a>
+        <a href="explorar.html" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-muted transition-all">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg> Mis favoritos
+        </a>
+        <a href="reservas.html" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-muted transition-all">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> Mis reservas
+        </a>
+        <a href="configuracion.html" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-muted transition-all">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> Mi perfil
+        </a>
+      </div>
+    </div>
+    <div>
+      <div class="text-xs font-bold text-star uppercase tracking-wider mb-2 px-2">Planner</div>
+      <div class="space-y-1">
+        <a href="itinerario.html" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-muted transition-all">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> Mi itinerario
+        </a>
+        <a href="presupuesto.html" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-muted transition-all">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg> Mi presupuesto
+        </a>
+        <a href="antes-de-viajar.html" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-muted transition-all">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg> Antes de viajar
+        </a>
+        <a href="traductor.html" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-muted transition-all">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8l6 6"/><path d="M4 14l6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="M22 22l-5-10-5 10"/><path d="M14 18h6"/></svg> Traductor
+        </a>
+      </div>
+    </div>
+    <div>
+      <div class="text-xs font-bold text-star uppercase tracking-wider mb-2 px-2">SafeTrip</div>
+      <div class="space-y-1">
+        <a href="emergencia.html" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-muted transition-all">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Emergencia
+        </a>
+        <a href="documentos.html" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-muted transition-all">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg> Documentos y alertas
+        </a>
+      </div>
+    </div>
+    <div>
+      <div class="text-xs font-bold text-star uppercase tracking-wider mb-2 px-2">Connect</div>
+      <div class="space-y-1">
+        <a href="servicios.html" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-muted transition-all">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg> Servicios
+        </a>
+        <a href="tours.html" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-muted transition-all">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg> Tours y guías
+        </a>
+        <a href="reservas.html" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-muted transition-all">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> Mis reservas
+        </a>
+      </div>
+    </div>
+    <div>
+      <div class="text-xs font-bold text-star uppercase tracking-wider mb-2 px-2">Ayuda</div>
+      <div class="space-y-1">
+        <a href="#" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-muted transition-all" onclick="openHelpModal(); return false;">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Centro de ayuda
+        </a>
+        <a href="configuracion.html" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-muted transition-all">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> Configuración
+        </a>
+      </div>
+    </div>
+  </nav>
+  <div class="p-4 border-t border-border">
+    <div class="text-xs text-muted text-center">KAVARI · Explora · Planifica · Viaja mejor</div>
+  </div>
+</aside>
+
+<button id="mobile-menu-btn" class="md:hidden fixed top-4 left-4 z-50 p-2 rounded-lg bg-surface border border-border text-white">
+  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+</button>
+
+<!-- Main content -->
+<div class="md:ml-[250px] min-h-screen flex flex-col">
+  <!-- Header -->
+  <header class="sticky top-0 z-40 bg-bg border-b border-border px-6 py-3 flex items-center gap-4 ">
+    <div class="flex items-center gap-2 text-sm">
+      <span class="text-muted">Mi viaje</span>
+      <svg class="w-4 h-4 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+      <span class="text-white font-medium">Inicio</span>
+    </div>
+    <div class="flex-1 max-w-md mx-4">
+      <div class="relative">
+        <svg class="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" placeholder="Buscar en Panamá..." class="w-full bg-bg border border-border rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-muted focus:outline-none focus:border-accent transition-all">
+      </div>
+    </div>
+    <div class="flex items-center gap-3">
+      <button onclick="location.href='tel:911'" class="bg-emergency hover:bg-red-700 text-white font-semibold px-4 py-2 rounded-lg transition-all min-h-[44px] text-sm flex items-center gap-2">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg> Emergencia 911
+      </button>
+      <button class="p-2.5 rounded-xl hover:bg-surface transition-all text-muted hover:text-white">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+      </button>
+      <button class="p-2.5 rounded-xl hover:bg-surface transition-all text-muted hover:text-white relative">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-accent rounded-full shadow-lg shadow-accent/50"></span>
+      </button>
+      <div class="flex items-center gap-2 cursor-pointer hover:bg-surface rounded-xl px-3 py-1.5 transition-all">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-primary to-accent flex items-center justify-center text-sm font-bold shadow-lg shadow-primary/30">R</div>
+        <span class="text-sm font-medium hidden lg:block">Rafael</span>
+        <svg class="w-4 h-4 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 p-6 pb-20 md:pb-6">
+    <!-- Hero section -->
+    <div class="hero-section relative rounded-2xl overflow-hidden mb-6 min-h-[340px] flex items-end" style="background: url('https://images.unsplash.com/photo-1586611292717-f828b167408c?w=1200&q=80') center/cover no-repeat;">
+      <div class="absolute inset-0" style="background: linear-gradient(to right, rgba(10,26,47,0.95) 0%, rgba(10,26,47,0.7) 40%, rgba(10,26,47,0.15) 100%);"></div>
+      <div class="relative z-10 p-8 w-full">
+        <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-6">
+          <div>
+            <div class="text-xs font-bold text-star uppercase tracking-wider mb-2" id="hero-day-label">DÍA 2 DE 5 · 12–16 DIC</div>
+          <!-- Logo KAVARI en header -->
+      <div class="sidebar-logo absolute top-8 left-8 md:top-10 left-10 z-10">
+        <a href="inicio.html" class="block">
+          <img src="img/logo-kavari-horizontal-blanco.png" alt="KAVARI" 
+               style="width: 100%; max-width: 180px; height: auto; display: block;"
+               onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'">
+          <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-primary to-accent items-center justify-center shadow-lg shadow-primary/30" style="display:none">
+            <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+          </div>
+        </a>
+      </div>        <h1 class="text-4xl md:text-5xl font-black mb-2 tracking-tight">Tu viaje a Panamá</h1>
+            <div class="flex items-center gap-2 text-muted text-sm">
+              <span id="hero-pending">3 actividades pendientes</span>
+              <span class="text-muted/50">·</span>
+              <svg class="w-4 h-4 text-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+              <span id="hero-weather">31° Soleado</span>
+            </div>
+            <div class="flex flex-wrap gap-3 mt-5">
+              <button onclick="location.href='itinerario.html'" class="bg-primary hover:bg-primary-hover text-white font-semibold px-6 py-3 rounded-lg transition-all min-h-[44px] flex items-center gap-2">
+                Ver mi itinerario <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+              </button>
+              <button id="save-offline-btn" class="border border-accent text-accent hover:bg-accent/10 font-semibold px-6 py-3 rounded-lg transition-all min-h-[44px] flex items-center gap-2">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> Guardar sin conexión
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="absolute bottom-5 right-8 text-xs text-muted flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          Casco Antiguo, Ciudad de Panamá
+        </div>
+      </div>
+    </div>
+
+    <!-- Status cards -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+      <div class="bg-surface border border-border rounded-2xl p-5 card-hover transition-all cursor-pointer" onclick="location.href='itinerario.html'">
+        <div class="text-xs font-bold text-star uppercase tracking-wider mb-3">Próxima actividad</div>
+        <div id="next-act-content">
+          <div class="text-xl font-bold" id="next-act-time">10:00</div>
+          <div class="text-sm font-semibold text-accent mt-1" id="next-act-title">Paseo por Casco Antiguo</div>
+          <div class="text-xs text-muted mt-1" id="next-act-walk">15 min a pie · estimado</div>
+          <button onclick="event.stopPropagation(); openRoute();" class="mt-3 bg-primary hover:bg-primary-hover text-white font-semibold px-6 py-3 rounded-lg transition-all min-h-[44px] text-xs flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg> Ver ruta
+          </button>
+        </div>
+        <div id="no-more-acts" class="hidden">
+          <div class="text-sm text-muted mb-3">No tienes más actividades hoy</div>
+          <button onclick="event.stopPropagation(); toast('Mañana: 08:30 Desayuno típico')" class="bg-primary hover:bg-primary-hover text-white font-semibold px-6 py-3 rounded-lg transition-all min-h-[44px] text-xs">Ver mañana</button>
+        </div>
+      </div>
+      <div class="bg-surface border border-border rounded-2xl p-5 card-hover transition-all cursor-pointer" onclick="location.href='presupuesto.html'">
+        <div class="text-xs font-bold text-star uppercase tracking-wider mb-3">Presupuesto</div>
+        <div class="text-xl font-bold" id="budget-available">375 USD disponibles</div>
+        <div class="text-sm text-muted mt-1">de <span id="budget-total">500</span> USD</div>
+        <div class="w-full bg-bg rounded-full h-2 overflow-hidden mt-3">
+          <div id="budget-bar" class="w-full bg-bg rounded-full h-2 overflow-hidden-fill" style="width:25%"></div>
+        </div>
+        <div class="text-xs text-muted mt-2"><span id="budget-pct">25</span>% gastado</div>
+      </div>
+      <div class="bg-surface border border-border rounded-2xl p-5 card-hover transition-all">
+        <div class="text-xs font-bold text-star uppercase tracking-wider mb-3">Internet en tu viaje</div>
+        <div id="esim-ready" class="hidden">
+          <div class="flex items-center gap-2 mb-2">
+            <svg class="w-5 h-5 text-saved" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            <span class="text-xl font-bold text-saved">eSIM lista</span>
+          </div>
+          <div class="text-xs text-muted">Confirmada por ti</div>
+        </div>
+        <div id="esim-not-ready">
+          <div class="flex items-center gap-2 mb-2">
+            <svg class="w-5 h-5 text-warning" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <span class="text-xl font-bold text-warning">Sin internet confirmado</span>
+          </div>
+          <button onclick="location.href='antes-de-viajar.html'" class="mt-2 bg-primary hover:bg-primary-hover text-white font-semibold px-6 py-3 rounded-lg transition-all min-h-[44px] text-xs">Conseguir internet</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Today's itinerary -->
+    <div class="bg-surface border border-border rounded-2xl p-6 mb-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
+        <h2 class="text-xl font-bold">Hoy en tu itinerario</h2>
+        <div class="flex items-center gap-2">
+          <div class="flex gap-1">
+            <button class="filter-btn active px-3 py-1.5 rounded-lg border text-xs font-medium transition-all" data-filter="todo">Todo</button>
+            <button class="filter-btn px-3 py-1.5 rounded-lg border text-xs font-medium transition-all" data-filter="pendientes">Pendientes</button>
+            <button class="filter-btn px-3 py-1.5 rounded-lg border text-xs font-medium transition-all" data-filter="completadas">Completadas</button>
+          </div>
+          <a href="itinerario.html" class="text-xs text-accent hover:underline ml-2">Ver todo →</a>
+        </div>
+      </div>
+      <div id="task-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Tasks rendered by JS -->
+      </div>
+    </div>
+
+    <!-- Bottom banner -->
+    <div class="bg-surface border border-border rounded-2xl p-6 mb-6 flex flex-col md:flex-row items-center gap-6">
+      <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center flex-shrink-0">
+        <svg class="w-7 h-7 text-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+      </div>
+      <div class="flex-1 text-center md:text-left">
+        <h3 class="text-lg font-bold">¿Primera vez en Panamá?</h3>
+        <p class="text-sm text-muted">Descubre destinos, cultura y souvenirs auténticos.</p>
+      </div>
+      <div class="flex gap-3">
+        <button onclick="location.href='explorar.html'" class="bg-primary hover:bg-primary-hover text-white font-semibold px-6 py-3 rounded-lg transition-all min-h-[44px] flex items-center gap-2">
+          Explorar Panamá <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        </button>
+        <button onclick="location.href='tours.html'" class="border border-accent text-accent hover:bg-accent/10 font-semibold px-6 py-3 rounded-lg transition-all min-h-[44px]">Ver tours</button>
+      </div>
+    </div>
+
+    <div class="text-center text-xs text-muted py-4">Propuesta de diseño · Datos de ejemplo</div>
+  </main>
+</div>
+
+<!-- KARI floating widget -->
+<div id="kari-widget" class="fixed bottom-20 md:bottom-6 right-4 md:right-6 z-50 kari-bubble">
+  <div class="relative">
+    <div id="kari-bubble" class="absolute -top-14 right-0 bg-surface border border-border rounded-xl px-4 py-2.5 text-sm shadow-lg whitespace-nowrap hidden" style="background: linear-gradient(135deg, rgba(15,31,58,0.95) 0%, rgba(10,26,47,0.98) 100%); backdrop-filter: blur(16px);">
+      ¿Te ayudo con tu plan?
+      <div class="absolute -bottom-2 right-6 w-3 h-3 bg-surface border-r border-b border-border rotate-45" style="background: rgba(15,31,58,0.95);"></div>
+    </div>
+    <button onclick="toggleKari()" aria-label="Abrir el chat con KARI, tu asistente de viaje" class="block hover:scale-110 transition-transform" style="background: transparent; border: none; filter: drop-shadow(0 8px 20px rgba(0,0,0,0.5)) drop-shadow(0 0 15px rgba(46,196,241,0.4));">
+      <img src="img/kari.png" alt="KARI, tu asistente de viaje" width="96" height="146" class="w-24 md:w-32 h-auto" style="background: transparent;" onerror="this.onerror=null;this.src='img/kari.svg'">
+    </button>
+  </div>
+</div>
+
+<!-- KARI chat panel (Botpress) -->
+<div id="kari-panel" class="fixed bottom-[12rem] md:bottom-44 right-4 md:right-6 w-[calc(100vw-2rem)] md:w-96 bg-surface border border-border rounded-2xl shadow-2xl z-50 hidden overflow-hidden" style="background: linear-gradient(135deg, rgba(15,31,58,0.95) 0%, rgba(10,26,47,0.98) 100%); backdrop-filter: blur(24px);">
+  <div class="p-4 border-b border-border flex items-center justify-between">
+    <div class="flex items-center gap-2">
+      <img src="img/kari.png" alt="" width="36" height="36" class="w-9 h-9 object-contain rounded-xl bg-primary/20" onerror="this.onerror=null;this.src='img/kari.svg'">
+      <span class="font-bold text-sm">KARI · Botpress</span>
+    </div>
+    <div class="flex gap-2">
+      <button onclick="openBotpressFull()" class="text-muted hover:text-white p-1.5 rounded-lg hover:bg-surface transition-all">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+      </button>
+      <button onclick="toggleKari()" class="text-muted hover:text-white p-1.5 rounded-lg hover:bg-surface transition-all">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="h-96">
+    <iframe src="https://cdn.botpress.cloud/webchat/v3.7/shareable.html?configUrl=https://files.bpcontent.cloud/2026/08/28/15/20260828152119-R3AVOYXO.json" width="100%" height="100%" frameborder="0"></iframe>
+  </div>
+</div>
+
+<!-- Detail modal -->
+<div id="detail-modal" class="fixed inset-0 z-[70] hidden flex items-center justify-center p-4" style="background: rgba(6,14,31,0.8); backdrop-filter: blur(8px);">
+  <div class="bg-surface border border-border rounded-2xl max-w-md w-full p-6 relative max-h-[90vh] overflow-y-auto">
+    <button onclick="closeDetail()" class="absolute top-4 right-4 text-muted hover:text-white p-1.5 rounded-lg hover:bg-surface transition-all">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+    <div id="detail-content"></div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="bg-surface text-white px-6 py-3 rounded-lg border border-border text-sm font-semibold fixed bottom-6 left-1/2 -translate-x-1/2 text-white px-6 py-3 rounded-xl text-sm font-semibold opacity-0 pointer-events-none transition-all z-50"></div>
+
+<!-- Mobile bottom nav -->
+<nav class="md:hidden fixed bottom-0 left-0 right-0  z-40 flex justify-around py-2">
+  <a href="inicio.html" class="flex flex-col items-center gap-1 text-accent text-xs min-h-[44px] justify-center">
+    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg> Inicio
+  </a>
+  <a href="explorar.html" class="flex flex-col items-center gap-1 text-muted text-xs min-h-[44px] justify-center">
+    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Explorar
+  </a>
+  <a href="itinerario.html" class="flex flex-col items-center gap-1 text-muted text-xs min-h-[44px] justify-center">
+    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> Planner
+  </a>
+  <a href="emergencia.html" class="flex flex-col items-center gap-1 text-muted text-xs min-h-[44px] justify-center">
+    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> SafeTrip
+  </a>
+  <a href="tours.html" class="flex flex-col items-center gap-1 text-muted text-xs min-h-[44px] justify-center">
+    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg> Connect
+  </a>
+</nav>
+
+<!-- Mobile planner tabs -->
+<div class="md:hidden fixed bottom-14 left-0 right-0 bg-surface border-t border-border z-30 flex justify-around py-1 ">
+  <a href="itinerario.html" class="text-xs text-muted px-2 py-1">Itinerario</a>
+  <a href="presupuesto.html" class="text-xs text-muted px-2 py-1">Presupuesto</a>
+  <a href="antes-de-viajar.html" class="text-xs text-muted px-2 py-1">Antes de viajar</a>
+  <a href="traductor.html" class="text-xs text-muted px-2 py-1">Traductor</a>
+</div>
+
+<script>
+// === DATA (same as before) ===
+const VIAJE = {
+  pais: 'Panamá', fechaInicio: '2026-12-12', fechaFin: '2026-12-16', dias: 5, diaActual: 2,
+  presupuestoTotal: 500, gastado: 125,
+  clima: { temp: 31, condicion: 'Soleado' }, esim: true,
+  actividades: [
+    { id: 1, hora: '08:30', titulo: 'Desayuno típico', lugar: 'Ciudad de Panamá', precio: 10, aprox: true, lat: 8.9824, lng: -79.5199, foto: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=400&q=80', favorito: false },
+    { id: 2, hora: '10:00', titulo: 'Paseo por Casco Antiguo', lugar: 'Casco Antiguo', precio: 0, aprox: false, lat: 8.9518, lng: -79.5342, foto: 'https://images.unsplash.com/photo-1586611292717-f828b167408c?w=400&q=80', favorito: true },
+    { id: 3, hora: '13:00', titulo: 'Almuerzo de mariscos', lugar: 'Ciudad de Panamá', precio: 15, aprox: true, lat: 8.9650, lng: -79.5280, foto: 'https://images.unsplash.com/photo-1559339352-11d035aa65de?w=400&q=80', favorito: false },
+    { id: 4, hora: '16:30', titulo: 'Cinta Costera', lugar: 'Ciudad de Panamá', precio: 0, aprox: false, lat: 8.9720, lng: -79.5100, foto: 'https://images.unsplash.com/photo-1568605114967-8130f3a36994?w=400&q=80', favorito: false },
+  ]
+};
+
+const DEMO_TIME = new Date('2026-12-13T09:15:00');
+let savedFilter = localStorage.getItem('kavari_filter') || 'todo';
+let favorites = JSON.parse(localStorage.getItem('kavari_favorites') || '{}');
+let isOffline = !navigator.onLine;
+
+// === FUNCTIONS (same logic, better feedback) ===
+function init() {
+  VIAJE.actividades.forEach(a => { if (favorites[a.id] !== undefined) a.favorito = favorites[a.id]; });
+  if (isOffline) document.getElementById('offline-bar').classList.remove('hidden');
+  renderHero(); renderNextActivity(); renderBudget(); renderEsim(); renderTasks(savedFilter);
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    if (btn.getAttribute('data-filter') === savedFilter) btn.classList.add('active');
+    else btn.classList.remove('active');
+  });
+  setTimeout(() => {
+    const bubble = document.getElementById('kari-bubble');
+    if (bubble) { bubble.classList.remove('hidden'); setTimeout(() => bubble.classList.add('hidden'), 5000); }
+  }, 2000);
+}
+
+function renderHero() {
+  const v = VIAJE;
+  const meses = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  const fi = new Date(v.fechaInicio + 'T00:00:00');
+  const ff = new Date(v.fechaFin + 'T00:00:00');
+  document.getElementById('hero-day-label').textContent = `DÍA ${v.diaActual} DE ${v.dias} · ${fi.getDate()}–${ff.getDate()} ${meses[ff.getMonth()].toUpperCase()}`;
+  const now = DEMO_TIME;
+  const pending = v.actividades.filter(a => {
+    const [h,m] = a.hora.split(':').map(Number);
+    const actTime = new Date(now); actTime.setHours(h,m,0,0);
+    return actTime > now;
+  }).length;
+  document.getElementById('hero-pending').textContent = `${pending} actividad${pending !== 1 ? 'es' : ''} pendiente${pending !== 1 ? 's' : ''}`;
+  document.getElementById('hero-weather').textContent = `${v.clima.temp}° ${v.clima.condicion}`;
+}
+
+function haversineKm(lat1, lng1, lat2, lng2) {
+  const R = 6371;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLng = (lng2 - lng1) * Math.PI / 180;
+  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLng/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+function renderNextActivity() {
+  const now = DEMO_TIME;
+  const acts = VIAJE.actividades;
+  let nextIdx = -1;
+  for (let i = 0; i < acts.length; i++) {
+    const [h,m] = acts[i].hora.split(':').map(Number);
+    const actTime = new Date(now); actTime.setHours(h,m,0,0);
+    if (actTime > now) { nextIdx = i; break; }
+  }
+  if (nextIdx === -1) {
+    document.getElementById('next-act-content').classList.add('hidden');
+    document.getElementById('no-more-acts').classList.remove('hidden');
+    return;
+  }
+  const next = acts[nextIdx];
+  document.getElementById('next-act-time').textContent = next.hora;
+  document.getElementById('next-act-title').textContent = next.titulo;
+  if (nextIdx > 0) {
+    const prev = acts[nextIdx - 1];
+    const dist = haversineKm(prev.lat, prev.lng, next.lat, next.lng);
+    const walkMin = Math.round((dist / 5) * 60);
+    const rounded = Math.ceil(walkMin / 5) * 5;
+    document.getElementById('next-act-walk').textContent = `${rounded} min a pie · estimado`;
+  } else {
+    document.getElementById('next-act-walk').textContent = 'Primera actividad del día';
+  }
+  window._nextAct = next;
+}
+
+function openRoute() {
+  if (window._nextAct) {
+    const a = window._nextAct;
+    window.open(`https://www.google.com/maps/dir/?api=1&destination=${a.lat},${a.lng}`, '_blank');
+  }
+}
+
+function renderBudget() {
+  const v = VIAJE;
+  const available = v.presupuestoTotal - v.gastado;
+  const pct = Math.round((v.gastado / v.presupuestoTotal) * 100);
+  document.getElementById('budget-available').textContent = `${available} USD disponibles`;
+  document.getElementById('budget-total').textContent = v.presupuestoTotal;
+  document.getElementById('budget-pct').textContent = pct;
+  const bar = document.getElementById('budget-bar');
+  bar.style.width = pct + '%';
+  if (pct > 80) { bar.classList.remove('bg-accent'); bar.classList.add('bg-orange'); }
+}
+
+function renderEsim() {
+  if (VIAJE.esim) {
+    document.getElementById('esim-ready').classList.remove('hidden');
+    document.getElementById('esim-not-ready').classList.add('hidden');
+  }
+}
+
+function formatPrice(p, aprox) {
+  if (p === 0) return 'Gratis';
+  if (aprox) return `~${p} USD`;
+  return `${p} USD`;
+}
+
+function getTaskStatus(act, now) {
+  const [h,m] = act.hora.split(':').map(Number);
+  const actTime = new Date(now); actTime.setHours(h,m,0,0);
+  const acts = VIAJE.actividades;
+  let nextIdx = -1;
+  for (let i = 0; i < acts.length; i++) {
+    const [hh,mm] = acts[i].hora.split(':').map(Number);
+    const t = new Date(now); t.setHours(hh,mm,0,0);
+    if (t > now) { nextIdx = i; break; }
+  }
+  const idx = acts.indexOf(act);
+  if (actTime <= now) return 'completada';
+  if (idx === nextIdx) return 'proxima';
+  return '';
+}
+
+function renderTasks(filter) {
+  const list = document.getElementById('task-list');
+  list.innerHTML = '';
+  const acts = VIAJE.actividades.slice().sort((a,b) => a.hora.localeCompare(b.hora));
+  const now = DEMO_TIME;
+  acts.forEach(act => {
+    const status = getTaskStatus(act, now);
+    if (filter === 'pendientes' && status === 'completada') return;
+    if (filter === 'completadas' && status !== 'completada') return;
+    const isFav = act.favorito;
+    const card = document.createElement('div');
+    card.className = `bg-bg border border-border rounded-xl overflow-hidden card-hover transition-all ${status === 'completada' ? 'opacity-60' : ''}`;
+    card.setAttribute('data-status', status);
+    card.setAttribute('data-id', act.id);
+    card.innerHTML = `
+      <div class="relative h-36 overflow-hidden">
+        <img src="${act.foto}" alt="${act.titulo}" class="w-full h-full object-cover" onerror="this.style.display='none'">
+        <div class="absolute top-2 left-2 text-xs font-bold bg-black/60 text-white px-2.5 py-1 rounded-lg backdrop-blur-sm">${act.hora}</div>
+        <button class="heart-btn absolute top-2 right-2 w-8 h-8 rounded-full bg-black/40 backdrop-blur-sm flex items-center justify-center transition-all" onclick="toggleFav(${act.id}, this)">
+          <svg class="w-4 h-4 ${isFav ? 'text-emergency' : 'text-white'}" viewBox="0 0 24 24" ${isFav ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="2"'}><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+        </button>
+        ${status === 'completada' ? '<div class="absolute bottom-2 right-2 text-xs bg-saved/90 text-white px-2.5 py-1 rounded-lg font-semibold backdrop-blur-sm">✓ Completada</div>' : ''}
+        ${status === 'proxima' ? '<div class="absolute bottom-2 right-2 text-xs bg-accent/90 text-black px-2.5 py-1 rounded-lg font-semibold backdrop-blur-sm">→ Próxima</div>' : ''}
+      </div>
+      <div class="p-4">
+        <div class="text-xs text-muted mb-1">${act.lugar}</div>
+        <div class="text-sm font-bold mb-1">${act.titulo}</div>
+        <div class="text-sm font-semibold text-accent mb-3">${formatPrice(act.precio, act.aprox)}</div>
+        <div class="flex gap-2">
+          <button onclick="showDetail(${act.id})" class="flex-1 text-xs bg-surface border border-border hover:border-accent text-white px-3 py-2 rounded-lg transition-all min-h-[36px]">Ver detalle</button>
+          <button onclick="location.href='itinerario.html'" class="text-xs bg-primary hover:bg-primary-hover text-white px-3 py-2 rounded-lg transition-all min-h-[36px]">+ Editar</button>
+        </div>
+      </div>
+    `;
+    list.appendChild(card);
+  });
+}
+
+function toggleFav(id, btn) {
+  const act = VIAJE.actividades.find(a => a.id === id);
+  if (!act) return;
+  act.favorito = !act.favorito;
+  favorites[id] = act.favorito;
+  localStorage.setItem('kavari_favorites', JSON.stringify(favorites));
+  renderTasks(savedFilter);
+  toast(act.favorito ? 'Agregado a favoritos' : 'Eliminado de favoritos');
+}
+
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    savedFilter = btn.getAttribute('data-filter');
+    localStorage.setItem('kavari_filter', savedFilter);
+    renderTasks(savedFilter);
+  });
+});
+
+function showDetail(id) {
+  const act = VIAJE.actividades.find(a => a.id === id);
+  if (!act) return;
+  const status = getTaskStatus(act, DEMO_TIME);
+  const statusLabel = status === 'completada' ? 'Completada' : status === 'proxima' ? 'Próxima' : 'Pendiente';
+  const statusColor = status === 'completada' ? 'text-saved' : status === 'proxima' ? 'text-accent' : 'text-muted';
+  document.getElementById('detail-content').innerHTML = `
+    <img src="${act.foto}" alt="${act.titulo}" class="w-full h-44 object-cover rounded-xl mb-4" onerror="this.style.display='none'">
+    <div class="text-xs text-muted mb-1">${act.hora} · ${act.lugar}</div>
+    <h3 class="text-xl font-bold mb-2">${act.titulo}</h3>
+    <div class="text-lg font-semibold text-accent mb-3">${formatPrice(act.precio, act.aprox)}</div>
+    <div class="text-sm ${statusColor} font-semibold mb-4">${statusLabel}</div>
+    <div class="flex gap-2">
+      <button onclick="openRouteFor(${act.lat},${act.lng})" class="flex-1 bg-primary hover:bg-primary-hover text-white font-semibold px-6 py-3 rounded-lg transition-all min-h-[44px] text-xs">Ver ruta</button>
+      <button onclick="location.href='itinerario.html'" class="flex-1 border border-accent text-accent hover:bg-accent/10 font-semibold px-6 py-3 rounded-lg transition-all min-h-[44px] text-xs">+ Editar</button>
+    </div>
+  `;
+  document.getElementById('detail-modal').classList.remove('hidden');
+}
+
+function openRouteFor(lat, lng) {
+  window.open(`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`, '_blank');
+}
+
+function closeDetail() { document.getElementById('detail-modal').classList.add('hidden'); }
+
+function toggleKari() {
+  const panel = document.getElementById('kari-panel');
+  panel.classList.toggle('hidden');
+}
+
+function openBotpressFull() {
+  window.open('https://cdn.botpress.cloud/webchat/v3.7/shareable.html?configUrl=https://files.bpcontent.cloud/2026/08/28/15/20260828152119-R3AVOYXO.json', '_blank', 'width=400,height=600');
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.opacity = '1';
+  t.style.transform = 'translate(-50%, 0)';
+  setTimeout(() => { t.style.opacity = '0'; t.style.transform = 'translate(-50%, 18px)'; }, 2500);
+}
+
+function openRoute() {
+  if (window._nextAct) {
+    const a = window._nextAct;
+    window.open(`https://www.google.com/maps/dir/?api=1&destination=${a.lat},${a.lng}`, '_blank');
+  }
+}
+
+document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+  document.getElementById('sidebar').classList.toggle('hidden');
+  document.getElementById('sidebar').classList.toggle('flex');
+});
+
+document.getElementById('save-offline-btn').addEventListener('click', () => {
+  const now = new Date();
+  const dateStr = now.toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
+  const timeStr = now.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+  localStorage.setItem('kavari_last_save', JSON.stringify({ date: dateStr, time: timeStr }));
+  toast(`Viaje guardado · disponible sin internet · ${dateStr} ${timeStr}`);
+});
+
+document.addEventListener('DOMContentLoaded', async () => {
+  if (window.KavariStore) await KavariStore.initStore();
+  if (window.KavariUtils) KavariUtils.aplicarAccesibilidad();
+  init();
+});
+
+function openHelpModal() {
+  document.getElementById('help-modal').classList.remove('hidden');
+  document.getElementById('help-modal').classList.add('flex');
+}
+function closeHelpModal() {
+  document.getElementById('help-modal').classList.add('hidden');
+  document.getElementById('help-modal').classList.remove('flex');
+}
+</script>
+
+<!-- Help Center Modal -->
+<div id="help-modal" class="fixed inset-0 bg-black/70 z-[70] hidden flex items-center justify-center p-4" style="background: rgba(6,14,31,0.8); backdrop-filter: blur(8px);">
+  <div class="bg-surface border border-border rounded-2xl max-w-lg w-full p-6 relative max-h-[90vh] overflow-y-auto" style="background: #102540;">
+    <button onclick="closeHelpModal()" class="absolute top-4 right-4 text-muted hover:text-white p-1.5 rounded-lg hover:bg-surface transition-all">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+    <h3 class="text-xl font-bold mb-4">Centro de ayuda</h3>
+    <div class="space-y-4">
+      <div class="bg-bg border border-border rounded-xl p-4">
+        <h4 class="text-sm font-bold mb-2">¿Cómo funciona KAVARI?</h4>
+        <p class="text-xs text-muted">KAVARI te acompaña antes, durante y después de tu viaje. Planifica tu itinerario, descubre destinos, gestiona tu presupuesto y accede a emergencias.</p>
+      </div>
+      <div class="bg-bg border border-border rounded-xl p-4">
+        <h4 class="text-sm font-bold mb-2">Preguntas frecuentes</h4>
+        <div class="space-y-2 text-xs text-muted">
+          <div><strong class="text-white">¿Necesito cuenta?</strong> No, funciona sin registro. Tus datos se guardan localmente.</div>
+          <div><strong class="text-white">¿Funciona sin internet?</strong> Sí, si guardaste tu viaje. El mapa, traductor y KARI necesitan conexión.</div>
+          <div><strong class="text-white">¿Los precios son exactos?</strong> Son estimados. Verifica con el proveedor.</div>
+          <div><strong class="text-white">¿KAVARI vende eSIM?</strong> No, solo te guía a proveedores como Airalo y Holafly.</div>
+        </div>
+      </div>
+      <div class="bg-bg border border-border rounded-xl p-4">
+        <h4 class="text-sm font-bold mb-2">Contacto</h4>
+        <p class="text-xs text-muted">Escríbenos a: ayuda@kavari.com</p>
+        <p class="text-xs text-muted">WhatsApp: +507 6463-5619</p>
+      </div>
+      <button onclick="closeHelpModal()" class="w-full bg-primary hover:bg-primary-hover text-white font-semibold py-2.5 rounded-lg transition-all min-h-[44px]">Cerrar</button>
+    </div>
+  </div>
+</div>
+</body>
+</html>

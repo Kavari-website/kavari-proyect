@@ -1,0 +1,1422 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KAVARI · Configuración</title>
+<script>
+window.tailwind = window.tailwind || {};
+window.tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        bg: '#0A1A2F',
+        surface: '#102540',
+        border: 'rgba(46,196,241,0.15)',
+        'border-hover': 'rgba(46,196,241,0.4)',
+        primary: '#1E6FB8',
+        'primary-hover': '#155a96',
+        accent: '#2EC4F1',
+        text: '#FFFFFF',
+        muted: '#94A3B8',
+        emergency: '#E5484D',
+        star: '#FBBF24',
+        saved: '#10B981',
+        warning: '#F97316',
+        orange: '#F97316',
+      },
+      fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+    }
+  }
+}
+</script>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="js/store.js"></script>
+<script src="js/utils.js"></script>
+<style>
+  body { font-family: 'Inter', system-ui, sans-serif; background: #0A1A2F; color: #FFFFFF; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: #0A1A2F; }
+  ::-webkit-scrollbar-thumb { background: #1E293B; border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: #2EC4F1; }
+  .sidebar-item:hover { background: rgba(30,111,184,0.15); }
+  .sidebar-item.active { background: #1E6FB8; color: #FFFFFF; }
+  .card-hover:hover { border-color: rgba(46,196,241,0.4); }
+  .icon { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .icon-sm { width: 16px; height: 16px; }
+  .icon-lg { width: 24px; height: 24px; }
+  .modal-overlay { backdrop-filter: blur(4px); }
+  .toast { transition: all .3s; }
+  .config-nav-item.active { background: #1E6FB8; color: #FFFFFF; }
+  .config-nav-item:not(.active) { color: #94A3B8; }
+  .config-nav-item:not(.active):hover { background: rgba(30,111,184,0.1); color: #FFFFFF; }
+  .switch { position: relative; display: inline-block; width: 44px; height: 24px; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .switch .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background: #1E293B; border-radius: 24px; transition: .3s; }
+  .switch .slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background: white; border-radius: 50%; transition: .3s; }
+  .switch input:checked + .slider { background: #1E6FB8; }
+  .switch input:checked + .slider:before { transform: translateX(20px); }
+  .switch input:focus + .slider { box-shadow: 0 0 0 2px #2EC4F1; }
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid #2EC4F1; outline-offset: 2px; }
+  .apply-note { font-size: 11px; color: #94A3B8; margin-top: 4px; }
+  .error-text { font-size: 12px; color: #E5484D; margin-top: 4px; }
+  .success-text { font-size: 12px; color: #10B981; margin-top: 4px; }
+  @media (max-width: 767px) { .config-layout { grid-template-columns: 1fr; } }
+</style>
+<link rel="stylesheet" href="css/kavari-design.css?v=2">
+<script src="js/config.js"></script>
+<script>
+// Try to load local config (gitignored, contains real keys)
+(function() {
+  var s = document.createElement('script');
+  s.src = 'js/config.local.js';
+  s.onerror = function() { console.log('config.local.js not found, using defaults'); };
+  document.head.appendChild(s);
+})();
+</script>
+  <link rel="icon" type="image/png" href="img/logo-icono.png">
+</head>
+<body class="min-h-screen">
+
+<!-- Sidebar -->
+<aside id="sidebar" class="fixed left-0 top-0 h-screen w-[250px] bg-surface border-r border-border z-50 hidden md:flex flex-col sidebar-premium">
+  <div class="sidebar-logo" style="padding: 24px 16px 20px;">
+    <a href="inicio.html" style="display: block;">
+      <img src="img/logo-kavari-horizontal-blanco.png" alt="KAVARI" style="width: 100%; max-width: 220px; height: auto; display: block;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-accent items-center justify-center shadow-lg shadow-primary/30" style="display:none">
+        <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+      </div>
+    </a>
+  </div>  <div class="px-4 py-3 border-b border-border">
+    <div class="flex items-center gap-2 text-sm text-muted bg-bg rounded-lg px-3 py-2 border border-border cursor-pointer hover:border-accent transition-all">
+      <svg class="icon-sm" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+      <span id="sidebar-country">Panamá</span>
+      <svg class="icon-sm ml-auto" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+    </div>
+  </div>
+  <nav class="flex-1 overflow-y-auto p-4 space-y-6">
+    <div>
+      <div class="text-xs font-semibold text-muted uppercase tracking-wider mb-2 px-2">Mi Viaje</div>
+      <div class="space-y-1">
+        <a href="inicio.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg> Inicio del viaje
+        </a>
+        <a href="explorar.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Explorar
+        </a>
+        <a href="explorar.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg> Mis favoritos
+        </a>
+        <a href="reservas.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> Mis reservas
+        </a>
+        <a href="configuracion.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> Mi perfil
+        </a>
+      </div>
+    </div>
+    <div>
+      <div class="text-xs font-semibold text-muted uppercase tracking-wider mb-2 px-2">Planner</div>
+      <div class="space-y-1">
+        <a href="itinerario.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> Mi itinerario
+        </a>
+        <a href="presupuesto.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg> Mi presupuesto
+        </a>
+        <a href="antes-de-viajar.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg> Antes de viajar
+        </a>
+        <a href="traductor.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><path d="M5 8l6 6"/><path d="M4 14l6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="M22 22l-5-10-5 10"/><path d="M14 18h6"/></svg> Traductor
+        </a>
+      </div>
+    </div>
+    <div>
+      <div class="text-xs font-semibold text-muted uppercase tracking-wider mb-2 px-2">SafeTrip</div>
+      <div class="space-y-1">
+        <a href="emergencia.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Emergencia
+        </a>
+        <a href="documentos.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg> Documentos y alertas
+        </a>
+      </div>
+    </div>
+    <div>
+      <div class="text-xs font-semibold text-muted uppercase tracking-wider mb-2 px-2">Connect</div>
+      <div class="space-y-1">
+        <a href="servicios.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg> Servicios
+        </a>
+        <a href="tours.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg> Tours y guías
+        </a>
+        <a href="reservas.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> Mis reservas
+        </a>
+      </div>
+    </div>
+    <div>
+      <div class="text-xs font-semibold text-muted uppercase tracking-wider mb-2 px-2">Ayuda</div>
+      <div class="space-y-1">
+        <a href="#" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all" onclick="openHelpModal(); return false;">
+          <svg class="icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Centro de ayuda
+        </a>
+        <a href="configuracion.html" class="sidebar-item active flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> Configuración
+        </a>
+      </div>
+    </div>
+  </nav>
+  <div class="p-4 border-t border-border">
+    <div class="text-xs text-muted text-center">KAVARI · Explora · Planifica · Viaja mejor</div>
+  </div>
+</aside>
+
+<button id="mobile-menu-btn" class="md:hidden fixed top-4 left-4 z-50 p-2 rounded-lg bg-surface border border-border text-white">
+  <svg class="icon" viewBox="0 0 24 24"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+</button>
+
+<!-- Main content -->
+<div class="md:ml-[250px] min-h-screen flex flex-col">
+  <!-- Header -->
+  <header class="sticky top-0 z-40 bg-bg border-b border-border px-6 py-3 flex items-center gap-4 header-premium">
+    <div class="flex items-center gap-2 text-sm">
+      <span class="text-muted">Cuenta</span>
+      <svg class="icon-sm text-muted" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+      <span class="text-white font-medium">Configuración</span>
+    </div>
+    <div class="flex-1 max-w-md mx-4">
+      <div class="relative">
+        <svg class="icon-sm text-muted absolute left-3 top-1/2 -translate-y-1/2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" placeholder="Buscar..." class="w-full bg-surface border border-border rounded-lg pl-10 pr-4 py-2 text-sm text-white placeholder-muted focus:outline-none focus:border-accent transition-all">
+      </div>
+    </div>
+    <div class="flex items-center gap-3">
+      <button onclick="location.href='tel:911'" class="flex items-center gap-2 bg-emergency hover:bg-red-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition-all min-h-[44px]">
+        <svg class="icon-sm" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg> Emergencia 911
+      </button>
+      <button class="p-2 rounded-lg hover:bg-surface transition-all text-muted hover:text-white">
+        <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+      </button>
+      <button class="p-2 rounded-lg hover:bg-surface transition-all text-muted hover:text-white relative">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span class="absolute top-1 right-1 w-2 h-2 bg-accent rounded-full"></span>
+      </button>
+      <div class="flex items-center gap-2 cursor-pointer hover:bg-surface rounded-lg px-2 py-1 transition-all">
+        <div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-sm font-bold" id="header-avatar">R</div>
+        <span class="text-sm font-medium hidden lg:block" id="header-name">Rafael</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 p-6 pb-20 md:pb-6">
+    <!-- Page header -->
+    <div class="mb-6">
+      <div class="text-xs font-bold text-star uppercase tracking-wider mb-1">CUENTA</div>
+      <h1 class="text-3xl font-bold">Configuración</h1>
+      <p class="text-muted text-sm mt-1">Los cambios se aplican en todo KAVARI</p>
+    </div>
+
+    <!-- Change notice -->
+    <div id="change-notice" class="hidden bg-saved/10 border border-saved/30 rounded-xl p-3 mb-4 text-sm text-saved" role="alert" aria-live="polite"></div>
+
+    <!-- Config layout: nav + content -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-6 config-layout">
+      <!-- Internal nav -->
+      <div class="md:col-span-1">
+        <div class="bg-surface border border-border rounded-2xl p-3 sticky top-24">
+          <nav class="space-y-1" id="config-nav">
+            <button class="config-nav-item active w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium transition-all flex items-center gap-2" data-section="perfil">
+              <svg class="icon-sm" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> Perfil
+            </button>
+            <button class="config-nav-item w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium transition-all flex items-center gap-2" data-section="viaje">
+              <svg class="icon-sm" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg> Mi viaje
+            </button>
+            <button class="config-nav-item w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium transition-all flex items-center gap-2" data-section="moneda">
+              <svg class="icon-sm" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg> Moneda y región
+            </button>
+            <button class="config-nav-item w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium transition-all flex items-center gap-2" data-section="idioma">
+              <svg class="icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> Idioma
+            </button>
+            <button class="config-nav-item w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium transition-all flex items-center gap-2" data-section="contactos">
+              <svg class="icon-sm" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg> Contactos
+            </button>
+            <button class="config-nav-item w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium transition-all flex items-center gap-2" data-section="notificaciones">
+              <svg class="icon-sm" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg> Notificaciones
+            </button>
+            <button class="config-nav-item w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium transition-all flex items-center gap-2" data-section="offline">
+              <svg class="icon-sm" viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg> Sin conexión
+            </button>
+            <button class="config-nav-item w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium transition-all flex items-center gap-2" data-section="accesibilidad">
+              <svg class="icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg> Accesibilidad
+            </button>
+            <button class="config-nav-item w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium transition-all flex items-center gap-2" data-section="privacidad">
+              <svg class="icon-sm" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> Privacidad
+            </button>
+            <button class="config-nav-item w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium transition-all flex items-center gap-2" data-section="demo">
+              <svg class="icon-sm" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg> Demo
+            </button>
+          </nav>
+        </div>
+      </div>
+
+      <!-- Content area -->
+      <div class="md:col-span-3 space-y-6" id="config-content">
+        <!-- Content rendered by JS -->
+      </div>
+    </div>
+
+    <!-- Footer note -->
+    <div class="text-center text-xs text-muted py-4 mt-4">Datos de ejemplo</div>
+  </main>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-surface text-white px-6 py-3 rounded-lg border border-border text-sm font-semibold opacity-0 pointer-events-none transition-all z-50 shadow-xl"></div>
+
+<!-- Delete account modal -->
+<div id="delete-account-modal" class="fixed inset-0 bg-black/70 z-[70] hidden modal-overlay flex items-center justify-center p-4">
+  <div class="bg-surface border border-emergency/30 rounded-2xl max-w-sm w-full p-6 relative">
+    <h3 class="text-xl font-bold text-emergency mb-2">Eliminar mi cuenta</h3>
+    <p class="text-sm text-muted mb-4">Esta acción es irreversible. Se borrarán todos tus datos.</p>
+    <div class="mb-4">
+      <label class="text-xs text-muted mb-1 block">Escribe "ELIMINAR" para confirmar</label>
+      <input type="text" id="delete-confirm-input" class="w-full bg-bg border border-border rounded-lg px-4 py-2.5 text-sm text-white focus:outline-none focus:border-emergency transition-all">
+    </div>
+    <div class="flex gap-2">
+      <button onclick="closeDeleteAccountModal()" class="flex-1 border border-border text-muted hover:text-white text-sm font-semibold py-2.5 rounded-lg transition-all min-h-[44px]">Cancelar</button>
+      <button onclick="confirmDeleteAccount()" class="flex-1 bg-emergency hover:bg-red-700 text-white text-sm font-semibold py-2.5 rounded-lg transition-all min-h-[44px]">Eliminar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Mobile bottom nav -->
+<nav class="md:hidden fixed bottom-0 left-0 right-0 bg-surface border-t border-border z-40 flex justify-around py-2 bottom-nav-premium">
+  <a href="inicio.html" class="flex flex-col items-center gap-1 text-muted text-xs min-h-[44px] justify-center">
+    <svg class="icon-sm" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg> Inicio
+  </a>
+  <a href="explorar.html" class="flex flex-col items-center gap-1 text-muted text-xs min-h-[44px] justify-center">
+    <svg class="icon-sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Explorar
+  </a>
+  <a href="itinerario.html" class="flex flex-col items-center gap-1 text-muted text-xs min-h-[44px] justify-center">
+    <svg class="icon-sm" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> Planner
+  </a>
+  <a href="emergencia.html" class="flex flex-col items-center gap-1 text-muted text-xs min-h-[44px] justify-center">
+    <svg class="icon-sm" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> SafeTrip
+  </a>
+  <a href="tours.html" class="flex flex-col items-center gap-1 text-muted text-xs min-h-[44px] justify-center">
+    <svg class="icon-sm" viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg> Connect
+  </a>
+</nav>
+
+<script>
+// === INIT STORE ===
+KavariStore.initStore();
+
+// === STATE ===
+let currentSection = 'perfil';
+let unsavedChanges = false;
+
+// === SECTION RENDERERS ===
+const sections = {
+  perfil: renderPerfil,
+  viaje: renderViaje,
+  moneda: renderMoneda,
+  idioma: renderIdioma,
+  contactos: renderContactos,
+  notificaciones: renderNotificaciones,
+  offline: renderOffline,
+  accesibilidad: renderAccesibilidad,
+  privacidad: renderPrivacidad,
+  demo: renderDemo,
+};
+
+function showSection(section) {
+  currentSection = section;
+  document.querySelectorAll('.config-nav-item').forEach(btn => {
+    btn.classList.remove('active');
+    if (btn.getAttribute('data-section') === section) btn.classList.add('active');
+  });
+  const content = document.getElementById('config-content');
+  content.innerHTML = '';
+  sections[section]();
+  // Update URL hash
+  window.location.hash = section;
+}
+
+// === PERFIL ===
+function renderPerfil() {
+  const perfil = KavariStore.obtener('perfil');
+  const viaje = KavariStore.obtener('viaje');
+  const content = document.getElementById('config-content');
+  content.innerHTML = `
+    <div class="bg-surface border border-border rounded-2xl p-6">
+      <h2 class="text-lg font-bold mb-4">Perfil</h2>
+      <div class="space-y-4">
+        <div>
+          <label class="text-xs text-muted mb-1 block">Nombre</label>
+          <input type="text" id="perfil-nombre" value="${perfil.nombre}" class="w-full bg-bg border border-border rounded-lg px-4 py-2.5 text-sm text-white focus:outline-none focus:border-accent transition-all">
+          <div class="apply-note">Se aplica en: Inicio, barra superior</div>
+        </div>
+        <div>
+          <label class="text-xs text-muted mb-1 block">Correo</label>
+          <input type="email" id="perfil-correo" value="${perfil.correo}" class="w-full bg-bg border border-border rounded-lg px-4 py-2.5 text-sm text-white focus:outline-none focus:border-accent transition-all">
+          <div id="perfil-correo-error" class="error-text hidden"></div>
+          <div class="apply-note">Avisos y comprobantes llegan aquí</div>
+        </div>
+        <div>
+          <label class="text-xs text-muted mb-1 block">Nacionalidad</label>
+          <select id="perfil-nacionalidad" class="w-full bg-bg border border-border rounded-lg px-4 py-2.5 text-sm text-white focus:outline-none focus:border-accent transition-all">
+            <option value="Colombia" ${perfil.nacionalidad === 'Colombia' ? 'selected' : ''}>Colombia</option>
+            <option value="España" ${perfil.nacionalidad === 'España' ? 'selected' : ''}>España</option>
+            <option value="México" ${perfil.nacionalidad === 'México' ? 'selected' : ''}>México</option>
+            <option value="Panamá" ${perfil.nacionalidad === 'Panamá' ? 'selected' : ''}>Panamá</option>
+          </select>
+          <div class="apply-note">Se aplica en: Documentos y alertas (embajada)</div>
+        </div>
+        <div>
+          <label class="text-xs text-muted mb-1 block">Avatar</label>
+          <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-full bg-primary flex items-center justify-center text-lg font-bold" id="avatar-preview">${perfil.nombre[0]}</div>
+            <div class="flex gap-2">
+              <button onclick="setAvatar('iniciales')" class="text-xs px-3 py-1.5 rounded-lg border border-border text-muted hover:text-white transition-all">Iniciales</button>
+              <button onclick="setAvatar('foto')" class="text-xs px-3 py-1.5 rounded-lg border border-border text-muted hover:text-white transition-all">Foto</button>
+            </div>
+          </div>
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button onclick="savePerfil()" class="bg-primary hover:bg-primary-hover text-white text-sm font-semibold px-6 py-2.5 rounded-lg transition-all min-h-[44px]">Guardar cambios</button>
+          <button onclick="showSection('perfil')" class="border border-border text-muted hover:text-white text-sm font-semibold px-6 py-2.5 rounded-lg transition-all min-h-[44px]">Cancelar</button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  // Avatar change
+  document.getElementById('perfil-nombre').addEventListener('input', (e) => {
+    document.getElementById('avatar-preview').textContent = e.target.value[0] || 'R';
+  });
+}
+
+function setAvatar(type) {
+  KavariStore.cambiar('perfil.avatar', type);
+  showNotice(`Avatar cambiado a ${type === 'iniciales' ? 'iniciales' : 'foto'}`);
+}
+
+function savePerfil() {
+  const nombre = document.getElementById('perfil-nombre').value.trim();
+  const correo = document.getElementById('perfil-correo').value.trim();
+  const nacionalidad = document.getElementById('perfil-nacionalidad').value;
+
+  // Validate email
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) {
+    document.getElementById('perfil-correo-error').textContent = 'Correo inválido';
+    document.getElementById('perfil-correo-error').classList.remove('hidden');
+    return;
+  }
+  document.getElementById('perfil-correo-error').classList.add('hidden');
+
+  if (!nombre) { toast('El nombre es obligatorio'); return; }
+
+  KavariStore.cambiar('perfil.nombre', nombre);
+  KavariStore.cambiar('perfil.correo', correo);
+  KavariStore.cambiar('perfil.nacionalidad', nacionalidad);
+
+  // Update header
+  document.getElementById('header-name').textContent = nombre;
+  document.getElementById('header-avatar').textContent = nombre[0];
+
+  showNotice('Perfil actualizado');
+  toast('Perfil guardado');
+}
+
+// === VIAJE ===
+function renderViaje() {
+  const viaje = KavariStore.obtener('viaje');
+  const content = document.getElementById('config-content');
+  content.innerHTML = `
+    <div class="bg-surface border border-border rounded-2xl p-6">
+      <h2 class="text-lg font-bold mb-4">Mi viaje</h2>
+      <div class="space-y-4">
+        <div>
+          <label class="text-xs text-muted mb-1 block">País del viaje</label>
+          <select id="viaje-pais" class="w-full bg-bg border border-border rounded-lg px-4 py-2.5 text-sm text-white focus:outline-none focus:border-accent transition-all">
+            <option value="Panamá" ${viaje.pais === 'Panamá' ? 'selected' : ''}>Panamá</option>
+            <option value="Costa Rica" ${viaje.pais === 'Costa Rica' ? 'selected' : ''}>Costa Rica</option>
+            <option value="Colombia" ${viaje.pais === 'Colombia' ? 'selected' : ''}>Colombia</option>
+            <option value="México" ${viaje.pais === 'México' ? 'selected' : ''}>México</option>
+          </select>
+          <div class="apply-note">Se aplica en: Emergencia, Servicios, Documentos, Explorar, Tours, Traductor, selector de la barra lateral</div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs text-muted mb-1 block">Fecha de inicio</label>
+            <input type="date" id="viaje-inicio" value="${viaje.fechaInicio}" class="w-full bg-bg border border-border rounded-lg px-4 py-2.5 text-sm text-white focus:outline-none focus:border-accent transition-all">
+          </div>
+          <div>
+            <label class="text-xs text-muted mb-1 block">Fecha de fin</label>
+            <input type="date" id="viaje-fin" value="${viaje.fechaFin}" class="w-full bg-bg border border-border rounded-lg px-4 py-2.5 text-sm text-white focus:outline-none focus:border-accent transition-all">
+          </div>
+        </div>
+        <div>
+          <label class="text-xs text-muted mb-1 block">Presupuesto total (USD)</label>
+          <input type="number" id="viaje-presupuesto" value="${viaje.presupuestoTotal}" min="0" step="1" class="w-full bg-bg border border-border rounded-lg px-4 py-2.5 text-sm text-white focus:outline-none focus:border-accent transition-all">
+          <div id="viaje-presupuesto-error" class="error-text hidden"></div>
+          <div class="apply-note">Se aplica en: Mi presupuesto, Inicio, Mi itinerario, VARI</div>
+        </div>
+        <div>
+          <label class="text-xs text-muted mb-1 block">Hospedaje</label>
+          <input type="text" id="viaje-hospedaje-nombre" value="${viaje.hospedaje.nombre}" placeholder="Nombre del hospedaje" class="w-full bg-bg border border-border rounded-lg px-4 py-2.5 text-sm text-white placeholder-muted focus:outline-none focus:border-accent transition-all mb-2">
+          <input type="text" id="viaje-hospedaje-dir" value="${viaje.hospedaje.direccion}" placeholder="Dirección" class="w-full bg-bg border border-border rounded-lg px-4 py-2.5 text-sm text-white placeholder-muted focus:outline-none focus:border-accent transition-all">
+          <div class="apply-note">Se aplica en: Sin conexión, Servicios, Emergencia</div>
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button onclick="saveViaje()" class="bg-primary hover:bg-primary-hover text-white text-sm font-semibold px-6 py-2.5 rounded-lg transition-all min-h-[44px]">Guardar cambios</button>
+          <button onclick="showSection('viaje')" class="border border-border text-muted hover:text-white text-sm font-semibold px-6 py-2.5 rounded-lg transition-all min-h-[44px]">Cancelar</button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  // Sync country selector
+  document.getElementById('viaje-pais').addEventListener('change', (e) => {
+    document.getElementById('sidebar-country').textContent = e.target.value;
+  });
+}
+
+function saveViaje() {
+  const pais = document.getElementById('viaje-pais').value;
+  const inicio = document.getElementById('viaje-inicio').value;
+  const fin = document.getElementById('viaje-fin').value;
+  const presupuesto = parseFloat(document.getElementById('viaje-presupuesto').value) || 0;
+  const gastado = 125; // current spent
+
+  if (presupuesto < gastado) {
+    document.getElementById('viaje-presupuesto-error').textContent = `Ya gastaste ${gastado} USD. El presupuesto debe ser mayor.`;
+    document.getElementById('viaje-presupuesto-error').classList.remove('hidden');
+    return;
+  }
+  document.getElementById('viaje-presupuesto-error').classList.add('hidden');
+
+  const hospedajeNombre = document.getElementById('viaje-hospedaje-nombre').value.trim();
+  const hospedajeDir = document.getElementById('viaje-hospedaje-dir').value.trim();
+
+  KavariStore.cambiar('viaje.pais', pais);
+  KavariStore.cambiar('viaje.fechaInicio', inicio);
+  KavariStore.cambiar('viaje.fechaFin', fin);
+  KavariStore.cambiar('viaje.presupuestoTotal', presupuesto);
+  KavariStore.cambiar('viaje.hospedaje.nombre', hospedajeNombre);
+  KavariStore.cambiar('viaje.hospedaje.direccion', hospedajeDir);
+
+  // Sync sidebar country
+  document.getElementById('sidebar-country').textContent = pais;
+
+  showNotice('Viaje actualizado · se aplicó en todo el sitio');
+  toast('Viaje guardado');
+}
+
+// === MONEDA ===
+function renderMoneda() {
+  const moneda = KavariStore.obtener('moneda');
+  const formato = KavariStore.obtener('formato');
+  const content = document.getElementById('config-content');
+  content.innerHTML = `
+    <div class="bg-surface border border-border rounded-2xl p-6">
+      <h2 class="text-lg font-bold mb-4">Moneda y región</h2>
+      <div class="space-y-4">
+        <div>
+          <label class="text-xs text-muted mb-1 block">Moneda para ver precios</label>
+          <select id="moneda-codigo" class="w-full bg-bg border border-border rounded-lg px-4 py-2.5 text-sm text-white focus:outline-none focus:border-accent transition-all">
+            <option value="USD" ${moneda.codigo === 'USD' ? 'selected' : ''}>USD · Dólar</option>
+            <option value="COP" ${moneda.codigo === 'COP' ? 'selected' : ''}>COP · Peso colombiano</option>
+            <option value="MXN" ${moneda.codigo === 'MXN' ? 'selected' : ''}>MXN · Peso mexicano</option>
+            <option value="CRC" ${moneda.codigo === 'CRC' ? 'selected' : ''}>CRC · Colón costarricense</option>
+            <option value="PEN" ${moneda.codigo === 'PEN' ? 'selected' : ''}>PEN · Sol peruano</option>
+            <option value="EUR" ${moneda.codigo === 'EUR' ? 'selected' : ''}>EUR · Euro</option>
+          </select>
+          <div class="apply-note">Se aplica en: todos los precios del sitio</div>
+        </div>
+        <div>
+          <label class="text-xs text-muted mb-1 block">Tasa de cambio</label>
+          <div class="flex gap-2 mb-2">
+            <button onclick="setTasaMode('automatica')" id="tasa-auto-btn" class="text-xs px-3 py-1.5 rounded-lg border transition-all ${moneda.modoTasa === 'automatica' ? 'bg-primary text-white border-primary' : 'border-border text-muted'}">Automática</button>
+            <button onclick="setTasaMode('manual')" id="tasa-manual-btn" class="text-xs px-3 py-1.5 rounded-lg border transition-all ${moneda.modoTasa === 'manual' ? 'bg-primary text-white border-primary' : 'border-border text-muted'}">Manual</button>
+          </div>
+          <input type="number" id="moneda-tasa" value="${moneda.tasa}" step="0.01" class="w-full bg-bg border border-border rounded-lg px-4 py-2.5 text-sm text-white focus:outline-none focus:border-accent transition-all" ${moneda.modoTasa === 'automatica' ? 'disabled' : ''}>
+          <div class="apply-note">Tasas de ejemplo · en producción, Frankfurter</div>
+        </div>
+        <div class="flex items-center justify-between py-2">
+          <div>
+            <div class="text-sm font-semibold">Mostrar también el precio en USD</div>
+            <div class="apply-note">Ejemplo: "102.500 COP (25 USD)"</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="moneda-mostrar-usd" ${moneda.mostrarUSD ? 'checked' : ''} onchange="toggleMostrarUSD(this.checked)">
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div>
+          <label class="text-xs text-muted mb-1 block">Formato de hora</label>
+          <div class="flex gap-2">
+            <button onclick="setHoraFormat('24')" class="text-xs px-3 py-1.5 rounded-lg border transition-all ${formato.hora === '24' ? 'bg-primary text-white border-primary' : 'border-border text-muted'}">24 h</button>
+            <button onclick="setHoraFormat('12')" class="text-xs px-3 py-1.5 rounded-lg border transition-all ${formato.hora === '12' ? 'bg-primary text-white border-primary' : 'border-border text-muted'}">12 h</button>
+          </div>
+          <div class="apply-note">Se aplica en: todas las horas del sitio</div>
+        </div>
+        <div>
+          <label class="text-xs text-muted mb-1 block">Unidades de distancia</label>
+          <div class="flex gap-2">
+            <button onclick="setUnidades('km')" class="text-xs px-3 py-1.5 rounded-lg border transition-all ${formato.unidades === 'km' ? 'bg-primary text-white border-primary' : 'border-border text-muted'}">km</button>
+            <button onclick="setUnidades('mi')" class="text-xs px-3 py-1.5 rounded-lg border transition-all ${formato.unidades === 'mi' ? 'bg-primary text-white border-primary' : 'border-border text-muted'}">millas</button>
+          </div>
+          <div class="apply-note">Se aplica en: Servicios, Emergencia, traslados</div>
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button onclick="saveMoneda()" class="bg-primary hover:bg-primary-hover text-white text-sm font-semibold px-6 py-2.5 rounded-lg transition-all min-h-[44px]">Guardar cambios</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function setTasaMode(mode) {
+  KavariStore.cambiar('moneda.modoTasa', mode);
+  if (mode === 'automatica') {
+    // Set example rate
+    const moneda = document.getElementById('moneda-codigo').value;
+    const rate = KavariUtils.TASAS_EJEMPLO[moneda] || 1;
+    KavariStore.cambiar('moneda.tasa', rate);
+    document.getElementById('moneda-tasa').value = rate;
+    document.getElementById('moneda-tasa').disabled = true;
+  } else {
+    document.getElementById('moneda-tasa').disabled = false;
+  }
+  renderMoneda();
+}
+
+function toggleMostrarUSD(checked) {
+  KavariStore.cambiar('moneda.mostrarUSD', checked);
+  showNotice(`Mostrar USD ${checked ? 'activado' : 'desactivado'}`);
+}
+
+function setHoraFormat(fmt) {
+  KavariStore.cambiar('formato.hora', fmt);
+  renderMoneda();
+  showNotice(`Formato de hora: ${fmt} h`);
+}
+
+function setUnidades(u) {
+  KavariStore.cambiar('formato.unidades', u);
+  renderMoneda();
+  showNotice(`Unidades: ${u === 'km' ? 'kilómetros' : 'millas'}`);
+}
+
+function saveMoneda() {
+  const codigo = document.getElementById('moneda-codigo').value;
+  const tasa = parseFloat(document.getElementById('moneda-tasa').value) || 1;
+  KavariStore.cambiar('moneda.codigo', codigo);
+  KavariStore.cambiar('moneda.tasa', tasa);
+  showNotice(`Moneda cambiada a ${codigo} · se actualizó en todo el sitio`);
+  toast('Moneda guardada');
+}
+
+// === IDIOMA ===
+function renderIdioma() {
+  const idioma = KavariStore.obtener('idioma');
+  const content = document.getElementById('config-content');
+  content.innerHTML = `
+    <div class="bg-surface border border-border rounded-2xl p-6">
+      <h2 class="text-lg font-bold mb-4">Idioma</h2>
+      <div class="space-y-4">
+        <div>
+          <label class="text-xs text-muted mb-1 block">Idioma de la interfaz</label>
+          <select id="idioma-interfaz" class="w-full bg-bg border border-border rounded-lg px-4 py-2.5 text-sm text-white focus:outline-none focus:border-accent transition-all">
+            <option value="es" ${idioma.interfaz === 'es' ? 'selected' : ''}>Español</option>
+            <option value="en" ${idioma.interfaz === 'en' ? 'selected' : ''}>English</option>
+            <option value="pt" ${idioma.interfaz === 'pt' ? 'selected' : ''}>Português</option>
+          </select>
+          <div class="apply-note">Se aplica en: toda la interfaz (menús, botones, títulos)</div>
+        </div>
+        <div>
+          <label class="text-xs text-muted mb-1 block">Idioma de destino por defecto (Traductor)</label>
+          <select id="idioma-destino" class="w-full bg-bg border border-border rounded-lg px-4 py-2.5 text-sm text-white focus:outline-none focus:border-accent transition-all">
+            <option value="en" ${idioma.destinoTraductor === 'en' ? 'selected' : ''}>Inglés</option>
+            <option value="es" ${idioma.destinoTraductor === 'es' ? 'selected' : ''}>Español</option>
+            <option value="pt" ${idioma.destinoTraductor === 'pt' ? 'selected' : ''}>Portugués</option>
+            <option value="fr" ${idioma.destinoTraductor === 'fr' ? 'selected' : ''}>Francés</option>
+          </select>
+          <div class="apply-note">Se elige según el país, pero puedes fijarlo aquí</div>
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button onclick="saveIdioma()" class="bg-primary hover:bg-primary-hover text-white text-sm font-semibold px-6 py-2.5 rounded-lg transition-all min-h-[44px]">Guardar cambios</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function saveIdioma() {
+  const interfaz = document.getElementById('idioma-interfaz').value;
+  const destino = document.getElementById('idioma-destino').value;
+  KavariStore.cambiar('idioma.interfaz', interfaz);
+  KavariStore.cambiar('idioma.destinoTraductor', destino);
+  document.documentElement.lang = interfaz;
+  KavariUtils.aplicarIdioma();
+  showNotice(`Idioma cambiado a ${interfaz === 'es' ? 'Español' : interfaz === 'en' ? 'English' : 'Português'}`);
+  toast('Idioma guardado');
+}
+
+// === CONTACTOS ===
+function renderContactos() {
+  const contactos = KavariStore.obtener('contactos');
+  const content = document.getElementById('config-content');
+  content.innerHTML = `
+    <div class="bg-surface border border-border rounded-2xl p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-lg font-bold">Contactos de confianza</h2>
+        <button onclick="openAddContact()" class="bg-primary hover:bg-primary-hover text-white text-sm font-semibold px-4 py-2 rounded-lg transition-all min-h-[44px]">+ Agregar</button>
+      </div>
+      <div class="text-xs text-muted mb-4">Máximo 5 contactos · Se aplican en: Emergencia, Antes de viajar</div>
+      <div id="contacts-list" class="space-y-3">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+  `;
+  renderContactsList();
+}
+
+function renderContactsList() {
+  const contactos = KavariStore.obtener('contactos');
+  const container = document.getElementById('contacts-list');
+  if (!container) return;
+  container.innerHTML = '';
+  if (contactos.length === 0) {
+    container.innerHTML = '<div class="text-sm text-muted text-center py-4">Sin contactos</div>';
+    return;
+  }
+  contactos.forEach(c => {
+    const row = document.createElement('div');
+    row.className = 'flex items-center gap-3 p-3 rounded-lg bg-bg border border-border';
+    row.innerHTML = `
+      <div class="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center text-sm font-bold text-accent flex-shrink-0">${c.nombre[0]}${c.nombre.split(' ')[1]?.[0] || ''}</div>
+      <div class="flex-1 min-w-0">
+        <div class="text-sm font-semibold">${c.nombre} ${c.principal ? '<span class="text-xs text-accent">(Principal)</span>' : ''}</div>
+        <div class="text-xs text-muted">${c.telefono} · ${c.relacion}</div>
+      </div>
+      <div class="flex gap-1">
+        ${!c.principal ? `<button onclick="setPrincipal(${c.id})" class="text-xs px-2 py-1 rounded border border-border text-muted hover:text-white transition-all">Principal</button>` : ''}
+        <button onclick="editContact(${c.id})" class="p-1.5 rounded-md hover:bg-surface text-muted hover:text-white transition-all" aria-label="Editar">
+          <svg class="icon-sm" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+        </button>
+        <button onclick="deleteContact(${c.id})" class="p-1.5 rounded-md hover:bg-surface text-muted hover:text-emergency transition-all" aria-label="Eliminar">
+          <svg class="icon-sm" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        </button>
+      </div>
+    `;
+    container.appendChild(row);
+  });
+}
+
+function openAddContact() {
+  const nombre = prompt('Nombre del contacto:');
+  if (!nombre) return;
+  const telefono = prompt('Teléfono (con código de país, ej. +507 6000 0000):');
+  if (!telefono) return;
+  if (!/^\+\d/.test(telefono)) { toast('El teléfono debe empezar con código de país (+)'); return; }
+  const contactos = KavariStore.obtener('contactos');
+  if (contactos.length >= 5) { toast('Máximo 5 contactos'); return; }
+  if (contactos.some(c => c.telefono === telefono)) { toast('Este número ya está registrado'); return; }
+  const newId = Date.now();
+  contactos.push({ id: newId, nombre, telefono, relacion: 'Otro', principal: contactos.length === 0 });
+  KavariStore.cambiar('contactos', contactos);
+
+  // Mark task in antes-de-viajar
+  const tareas = JSON.parse(localStorage.getItem('kavari_tareas') || 'null');
+  if (tareas) {
+    const t = tareas.find(t => t.id === 'contactos');
+    if (t && contactos.length >= 1) { t.completada = true; localStorage.setItem('kavari_tareas', JSON.stringify(tareas)); }
+  }
+
+  renderContactsList();
+  showNotice('Contacto agregado · se actualizó en Emergencia');
+  toast('Contacto guardado');
+}
+
+function setPrincipal(id) {
+  const contactos = KavariStore.obtener('contactos');
+  contactos.forEach(c => c.principal = (c.id === id));
+  KavariStore.cambiar('contactos', contactos);
+  renderContactsList();
+  showNotice('Contacto principal actualizado');
+}
+
+function deleteContact(id) {
+  if (!confirm('¿Eliminar este contacto?')) return;
+  let contactos = KavariStore.obtener('contactos');
+  contactos = contactos.filter(c => c.id !== id);
+  KavariStore.cambiar('contactos', contactos);
+
+  // Unmark task if no contacts
+  if (contactos.length === 0) {
+    const tareas = JSON.parse(localStorage.getItem('kavari_tareas') || 'null');
+    if (tareas) {
+      const t = tareas.find(t => t.id === 'contactos');
+      if (t) { t.completada = false; localStorage.setItem('kavari_tareas', JSON.stringify(tareas)); }
+    }
+  }
+
+  renderContactsList();
+  showNotice('Contacto eliminado');
+  toast('Contacto eliminado');
+}
+
+function editContact(id) {
+  const contactos = KavariStore.obtener('contactos');
+  const c = contactos.find(x => x.id === id);
+  if (!c) return;
+  const nombre = prompt('Nombre:', c.nombre);
+  if (nombre === null) return;
+  const telefono = prompt('Teléfono:', c.telefono);
+  if (telefono === null) return;
+  c.nombre = nombre;
+  c.telefono = telefono;
+  KavariStore.cambiar('contactos', contactos);
+  renderContactsList();
+  toast('Contacto actualizado');
+}
+
+// === NOTIFICACIONES ===
+function renderNotificaciones() {
+  const notif = KavariStore.obtener('notificaciones');
+  const content = document.getElementById('config-content');
+  content.innerHTML = `
+    <div class="bg-surface border border-border rounded-2xl p-6">
+      <h2 class="text-lg font-bold mb-4">Notificaciones</h2>
+      <div class="space-y-4">
+        <div class="flex items-center justify-between py-2">
+          <div>
+            <div class="text-sm font-semibold">Avisos en la campana</div>
+            <div class="apply-note">Se aplican en: campana, Inicio</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" ${notif.campana ? 'checked' : ''} onchange="toggleNotif('campana', this.checked)">
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="flex items-center justify-between py-2">
+          <div>
+            <div class="text-sm font-semibold">Avisos por correo</div>
+            <div class="apply-note">Mismo interruptor que en Documentos y alertas</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" ${notif.correo ? 'checked' : ''} onchange="toggleNotif('correo', this.checked)">
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div>
+          <label class="text-xs text-muted mb-1 block">Recordatorio de actividad (minutos antes)</label>
+          <div class="flex gap-2">
+            <button onclick="setRecordatorio(15)" class="text-xs px-3 py-1.5 rounded-lg border transition-all ${notif.recordatorio === 15 ? 'bg-primary text-white border-primary' : 'border-border text-muted'}">15 min</button>
+            <button onclick="setRecordatorio(30)" class="text-xs px-3 py-1.5 rounded-lg border transition-all ${notif.recordatorio === 30 ? 'bg-primary text-white border-primary' : 'border-border text-muted'}">30 min</button>
+            <button onclick="setRecordatorio(60)" class="text-xs px-3 py-1.5 rounded-lg border transition-all ${notif.recordatorio === 60 ? 'bg-primary text-white border-primary' : 'border-border text-muted'}">60 min</button>
+          </div>
+        </div>
+        <div class="border-t border-border pt-4 space-y-3">
+          <div class="text-sm font-bold mb-2">Tipos de aviso</div>
+          ${Object.entries(notif.tipos).map(([key, val]) => `
+            <div class="flex items-center justify-between py-1">
+              <span class="text-sm text-muted">${notifLabel(key)}</span>
+              <label class="switch">
+                <input type="checkbox" ${val ? 'checked' : ''} onchange="toggleNotifTipo('${key}', this.checked)">
+                <span class="slider"></span>
+              </label>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function notifLabel(key) {
+  const labels = {
+    proximaActividad: 'Próxima actividad',
+    alertasOficiales: 'Alertas oficiales',
+    reservas: 'Reservas',
+    tareasPendientes: 'Tareas pendientes',
+    gastoLimite: 'Gasto por encima del límite',
+  };
+  return labels[key] || key;
+}
+
+function toggleNotif(key, val) {
+  const notif = KavariStore.obtener('notificaciones');
+  notif[key] = val;
+  KavariStore.cambiar('notificaciones', notif);
+  showNotice(`Notificaciones ${val ? 'activadas' : 'desactivadas'}`);
+}
+
+function toggleNotifTipo(key, val) {
+  const notif = KavariStore.obtener('notificaciones');
+  notif.tipos[key] = val;
+  KavariStore.cambiar('notificaciones', notif);
+}
+
+function setRecordatorio(min) {
+  const notif = KavariStore.obtener('notificaciones');
+  notif.recordatorio = min;
+  KavariStore.cambiar('notificaciones', notif);
+  renderNotificaciones();
+  showNotice(`Recordatorio: ${min} minutos antes`);
+}
+
+// === OFFLINE ===
+function renderOffline() {
+  const offline = KavariStore.obtener('offline');
+  const content = document.getElementById('config-content');
+  content.innerHTML = `
+    <div class="bg-surface border border-border rounded-2xl p-6">
+      <h2 class="text-lg font-bold mb-4">Sin conexión</h2>
+      <div class="space-y-4">
+        <div class="flex items-center justify-between py-2">
+          <div>
+            <div class="text-sm font-semibold">Guardar automáticamente</div>
+            <div class="apply-note">Si está activo, cada cambio en Mi itinerario actualiza el guardado</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" ${offline.autoGuardar ? 'checked' : ''} onchange="toggleOfflineAuto(this.checked)">
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="border-t border-border pt-4">
+          <div class="text-sm font-bold mb-3">Qué guardar</div>
+          <div class="space-y-2">
+            ${Object.entries(offline.guardar).map(([key, val]) => {
+              const locked = key === 'emergencias' || key === 'frases';
+              const labels = { itinerario:'Itinerario', hospedaje:'Hospedaje', emergencias:'Números de emergencia', frases:'Frases', reservas:'Reservas', pasaporte:'Copia del pasaporte' };
+              return `
+                <div class="flex items-center justify-between py-1">
+                  <span class="text-sm text-muted">${labels[key] || key} ${locked ? '🔒' : ''}</span>
+                  <label class="switch">
+                    <input type="checkbox" ${val ? 'checked' : ''} ${locked ? 'disabled checked' : ''} onchange="toggleOfflineItem('${key}', this.checked)">
+                    <span class="slider" style="${locked ? 'opacity:0.5;cursor:not-allowed;' : ''}"></span>
+                  </label>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+        <div class="border-t border-border pt-4">
+          <div class="flex items-center justify-between text-sm mb-2">
+            <span class="text-muted">Espacio usado</span>
+            <span class="font-semibold">${offline.tamanoMB} MB</span>
+          </div>
+          <div class="text-xs text-muted mb-4">Último guardado: ${new Date(offline.ultimaActualizacion).toLocaleString('es-ES')}</div>
+          <div class="flex gap-2">
+            <button onclick="updateOfflineNow()" class="bg-primary hover:bg-primary-hover text-white text-sm font-semibold px-4 py-2.5 rounded-lg transition-all min-h-[44px]">Actualizar ahora</button>
+            <button onclick="clearOfflineData()" class="border border-border text-muted hover:text-white text-sm font-semibold px-4 py-2.5 rounded-lg transition-all min-h-[44px]">Borrar datos guardados</button>
+            <button onclick="toggleTestOffline()" class="bg-surface border border-border hover:border-accent text-white text-sm font-semibold px-4 py-2.5 rounded-lg transition-all min-h-[44px]">Probar modo sin conexión</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function toggleOfflineAuto(checked) {
+  const offline = KavariStore.obtener('offline');
+  offline.autoGuardar = checked;
+  KavariStore.cambiar('offline', offline);
+  showNotice(`Guardado automático ${checked ? 'activado' : 'desactivado'}`);
+}
+
+function toggleOfflineItem(key, checked) {
+  const offline = KavariStore.obtener('offline');
+  offline.guardar[key] = checked;
+  KavariStore.cambiar('offline', offline);
+}
+
+function updateOfflineNow() {
+  const offline = KavariStore.obtener('offline');
+  offline.ultimaActualizacion = new Date().toISOString();
+  offline.tamanoMB = parseFloat((Math.random() * 2 + 3).toFixed(1));
+  KavariStore.cambiar('offline', offline);
+  renderOffline();
+  showNotice('Guardado actualizado');
+  toast('Viaje guardado · disponible sin internet');
+}
+
+function clearOfflineData() {
+  if (!confirm('¿Borrar todos los datos guardados sin conexión?')) return;
+  const offline = KavariStore.obtener('offline');
+  offline.ultimaActualizacion = null;
+  offline.tamanoMB = 0;
+  KavariStore.cambiar('offline', offline);
+  renderOffline();
+  toast('Datos guardados eliminados');
+}
+
+function toggleTestOffline() {
+  const bar = document.getElementById('offline-bar') || createOfflineBar();
+  bar.classList.toggle('hidden');
+  toast(bar.classList.contains('hidden') ? 'Modo sin conexión desactivado' : 'Modo sin conexión activado');
+}
+
+function createOfflineBar() {
+  const bar = document.createElement('div');
+  bar.id = 'offline-bar';
+  bar.className = 'fixed top-0 left-0 right-0 bg-orange/90 text-white text-sm font-semibold py-2 px-4 text-center z-[60]';
+  bar.textContent = 'Sin conexión · viendo lo que guardaste';
+  document.body.appendChild(bar);
+  return bar;
+}
+
+// === ACCESIBILIDAD ===
+function renderAccesibilidad() {
+  const acc = KavariStore.obtener('accesibilidad');
+  const content = document.getElementById('config-content');
+  content.innerHTML = `
+    <div class="bg-surface border border-border rounded-2xl p-6">
+      <h2 class="text-lg font-bold mb-4">Accesibilidad y apariencia</h2>
+      <div class="space-y-4">
+        <div>
+          <label class="text-xs text-muted mb-2 block">Tamaño de letra</label>
+          <div class="flex gap-2">
+            <button onclick="setTamanoLetra('normal')" class="text-xs px-4 py-2 rounded-lg border transition-all ${acc.tamanoLetra === 'normal' ? 'bg-primary text-white border-primary' : 'border-border text-muted'}">Normal</button>
+            <button onclick="setTamanoLetra('grande')" class="text-xs px-4 py-2 rounded-lg border transition-all ${acc.tamanoLetra === 'grande' ? 'bg-primary text-white border-primary' : 'border-border text-muted'}">Grande</button>
+            <button onclick="setTamanoLetra('muy-grande')" class="text-xs px-4 py-2 rounded-lg border transition-all ${acc.tamanoLetra === 'muy-grande' ? 'bg-primary text-white border-primary' : 'border-border text-muted'}">Muy grande</button>
+          </div>
+          <div class="apply-note">Se aplica en: todo el sitio</div>
+        </div>
+        <div class="flex items-center justify-between py-2">
+          <div>
+            <div class="text-sm font-semibold">Alto contraste</div>
+            <div class="apply-note">Refuerza bordes y textos secundarios</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" ${acc.altoContraste ? 'checked' : ''} onchange="toggleAccesibilidad('altoContraste', this.checked)">
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="flex items-center justify-between py-2">
+          <div>
+            <div class="text-sm font-semibold">Reducir animaciones</div>
+            <div class="apply-note">Desactiva transiciones · respeta preferencia del sistema</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" ${acc.reducirAnimaciones ? 'checked' : ''} onchange="toggleAccesibilidad('reducirAnimaciones', this.checked)">
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="flex items-center justify-between py-2">
+          <div>
+            <div class="text-sm font-semibold">Mostrar mascotas KARI y VARI</div>
+            <div class="apply-note">Oculta la burbuja de KARI y la tarjeta de VARI</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" ${acc.mostrarMascotas ? 'checked' : ''} onchange="toggleAccesibilidad('mostrarMascotas', this.checked)">
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function setTamanoLetra(size) {
+  const acc = KavariStore.obtener('accesibilidad');
+  acc.tamanoLetra = size;
+  KavariStore.cambiar('accesibilidad', acc);
+  KavariUtils.aplicarAccesibilidad();
+  renderAccesibilidad();
+  showNotice(`Tamaño de letra: ${size === 'normal' ? 'Normal' : size === 'grande' ? 'Grande' : 'Muy grande'}`);
+}
+
+function toggleAccesibilidad(key, val) {
+  const acc = KavariStore.obtener('accesibilidad');
+  acc[key] = val;
+  KavariStore.cambiar('accesibilidad', acc);
+  KavariUtils.aplicarAccesibilidad();
+  showNotice(`${key === 'altoContraste' ? 'Alto contraste' : key === 'reducirAnimaciones' ? 'Animaciones' : 'Mascotas'} ${val ? 'activado' : 'desactivado'}`);
+}
+
+// === PRIVACIDAD ===
+function renderPrivacidad() {
+  const priv = KavariStore.obtener('privacidad');
+  const perfil = KavariStore.obtener('perfil');
+  const content = document.getElementById('config-content');
+  content.innerHTML = `
+    <div class="bg-surface border border-border rounded-2xl p-6">
+      <h2 class="text-lg font-bold mb-4">Privacidad y seguridad</h2>
+      <div class="space-y-4">
+        <div class="bg-bg border border-border rounded-xl p-4">
+          <h3 class="text-sm font-bold mb-3">Cambiar contraseña</h3>
+          <div class="space-y-3">
+            <div>
+              <label class="text-xs text-muted mb-1 block">Contraseña actual</label>
+              <input type="password" id="pwd-actual" class="w-full bg-surface border border-border rounded-lg px-4 py-2.5 text-sm text-white focus:outline-none focus:border-accent transition-all">
+            </div>
+            <div>
+              <label class="text-xs text-muted mb-1 block">Nueva contraseña (mín. 8 caracteres)</label>
+              <input type="password" id="pwd-nueva" class="w-full bg-surface border border-border rounded-lg px-4 py-2.5 text-sm text-white focus:outline-none focus:border-accent transition-all">
+            </div>
+            <div>
+              <label class="text-xs text-muted mb-1 block">Confirmar nueva contraseña</label>
+              <input type="password" id="pwd-confirmar" class="w-full bg-surface border border-border rounded-lg px-4 py-2.5 text-sm text-white focus:outline-none focus:border-accent transition-all">
+            </div>
+            <button onclick="changePassword()" class="bg-primary hover:bg-primary-hover text-white text-sm font-semibold px-6 py-2.5 rounded-lg transition-all min-h-[44px]">Cambiar contraseña</button>
+          </div>
+        </div>
+        <div class="bg-bg border border-border rounded-xl p-4">
+          <h3 class="text-sm font-bold mb-3">Dispositivos conectados</h3>
+          <div class="space-y-2 mb-3">
+            ${priv.dispositivos.map(d => `<div class="text-sm text-muted flex items-center gap-2"><svg class="icon-sm text-accent" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg> ${d}</div>`).join('')}
+          </div>
+          <button onclick="closeAllSessions()" class="border border-emergency/30 text-emergency hover:bg-emergency/10 text-sm font-semibold px-4 py-2.5 rounded-lg transition-all min-h-[44px]">Cerrar todas mis sesiones</button>
+          <div class="apply-note">Misma función que en Documentos y alertas > Mi cuenta</div>
+        </div>
+        <div class="bg-bg border border-border rounded-xl p-4">
+          <h3 class="text-sm font-bold mb-3">Compartir ubicación</h3>
+          <div class="flex items-center justify-between py-2">
+            <div>
+              <div class="text-sm font-semibold">Activar compartir ubicación</div>
+              <div class="apply-note">Se aplica en: Emergencia (SafeTrip)</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" ${KavariStore.obtener('ubicacion.compartir') ? 'checked' : ''} onchange="toggleUbicacion(this.checked)">
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+        <div class="bg-bg border border-border rounded-xl p-4">
+          <h3 class="text-sm font-bold mb-3">Permiso de ubicación</h3>
+          <div class="text-sm text-muted mb-2" id="perm-status">Consultando...</div>
+          <div class="text-xs text-muted">KAVARI no puede cambiar este permiso. Actívalo en la configuración de tu navegador.</div>
+        </div>
+        <div class="bg-bg border border-border rounded-xl p-4">
+          <h3 class="text-sm font-bold mb-3">Copia del pasaporte</h3>
+          <div class="text-sm text-muted mb-2">Estado: ${priv.copiaPasaporte ? 'Guardada' : 'No guardada'}</div>
+          ${priv.copiaPasaporte ? '<button onclick="deletePassportCopy()" class="border border-emergency/30 text-emergency hover:bg-emergency/10 text-sm font-semibold px-4 py-2.5 rounded-lg transition-all min-h-[44px]">Eliminar copia</button>' : ''}
+        </div>
+        <div class="bg-bg border border-border rounded-xl p-4">
+          <h3 class="text-sm font-bold mb-3">Mis datos</h3>
+          <div class="flex gap-2">
+            <button onclick="downloadData()" class="bg-surface border border-border hover:border-accent text-white text-sm font-semibold px-4 py-2.5 rounded-lg transition-all min-h-[44px]">Descargar mis datos (JSON)</button>
+          </div>
+        </div>
+        <!-- Danger zone -->
+        <div class="bg-bg border border-emergency/30 rounded-xl p-4">
+          <h3 class="text-sm font-bold text-emergency mb-2">Zona de cuidado</h3>
+          <p class="text-xs text-muted mb-3">Acciones irreversibles. Procede con cuidado.</p>
+          <button onclick="openDeleteAccountModal()" class="bg-emergency hover:bg-red-700 text-white text-sm font-semibold px-4 py-2.5 rounded-lg transition-all min-h-[44px]">Eliminar mi cuenta</button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  // Check location permission
+  if (navigator.permissions) {
+    navigator.permissions.query({ name: 'geolocation' }).then(result => {
+      const statusEl = document.getElementById('perm-status');
+      if (statusEl) {
+        const labels = { granted: 'Permitido', denied: 'Denegado', prompt: 'Sin preguntar' };
+        statusEl.textContent = `Estado: ${labels[result.state] || result.state}`;
+      }
+    }).catch(() => {
+      const statusEl = document.getElementById('perm-status');
+      if (statusEl) statusEl.textContent = 'No se pudo consultar el permiso';
+    });
+  } else {
+    const statusEl = document.getElementById('perm-status');
+    if (statusEl) statusEl.textContent = 'Tu navegador no soporta consulta de permisos';
+  }
+}
+
+
+function toggleUbicacion(checked) {
+  KavariStore.cambiar('ubicacion.compartir', checked);
+  localStorage.setItem('kavari_loc_sharing', checked ? 'true' : 'false');
+  showNotice(`Compartir ubicación ${checked ? 'activado' : 'desactivado'}`);
+  toast(`Ubicación compartida ${checked ? 'activada' : 'desactivada'}`);
+}
+function changePassword() {
+  const actual = document.getElementById('pwd-actual').value;
+  const nueva = document.getElementById('pwd-nueva').value;
+  const confirmar = document.getElementById('pwd-confirmar').value;
+  if (!actual || !nueva || !confirmar) { toast('Completa todos los campos'); return; }
+  if (nueva.length < 8) { toast('La nueva contraseña debe tener al menos 8 caracteres'); return; }
+  if (nueva !== confirmar) { toast('Las contraseñas no coinciden'); return; }
+  toast('Contraseña cambiada (demo)');
+  document.getElementById('pwd-actual').value = '';
+  document.getElementById('pwd-nueva').value = '';
+  document.getElementById('pwd-confirmar').value = '';
+}
+
+function closeAllSessions() {
+  if (!confirm('¿Cerrar todas las sesiones?')) return;
+  const priv = KavariStore.obtener('privacidad');
+  priv.dispositivos = ['Chrome · Windows'];
+  KavariStore.cambiar('privacidad', priv);
+  renderPrivacidad();
+  toast('Sesiones cerradas');
+}
+
+function deletePassportCopy() {
+  if (!confirm('¿Eliminar la copia del pasaporte?')) return;
+  const priv = KavariStore.obtener('privacidad');
+  priv.copiaPasaporte = false;
+  KavariStore.cambiar('privacidad', priv);
+  renderPrivacidad();
+  toast('Copia eliminada');
+}
+
+function downloadData() {
+  const store = KavariStore.obtener();
+  const data = { ...store };
+  delete data.privacidad.copiaPasaporte; // don't include passport copy
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'kavari-datos.json';
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('Datos descargados');
+}
+
+function openDeleteAccountModal() {
+  document.getElementById('delete-account-modal').classList.remove('hidden');
+  document.getElementById('delete-confirm-input').value = '';
+}
+
+function closeDeleteAccountModal() {
+  document.getElementById('delete-account-modal').classList.add('hidden');
+}
+
+function confirmDeleteAccount() {
+  const input = document.getElementById('delete-confirm-input').value;
+  if (input !== 'ELIMINAR') { toast('Escribe "ELIMINAR" para confirmar'); return; }
+  localStorage.removeItem('kavari');
+  localStorage.removeItem('kavari_tareas');
+  localStorage.removeItem('kavari_saved_phrases');
+  localStorage.removeItem('kavari_offline_pkg');
+  localStorage.removeItem('kavari_contacts');
+  localStorage.removeItem('kavari_favorites');
+  localStorage.removeItem('kavari_filter');
+  localStorage.removeItem('kavari_last_save');
+  toast('Cuenta eliminada');
+  setTimeout(() => location.href = 'index.html', 1000);
+}
+
+// === DEMO ===
+function renderDemo() {
+  const demo = KavariStore.obtener('demo');
+  const content = document.getElementById('config-content');
+  content.innerHTML = `
+    <div class="bg-surface border border-border rounded-2xl p-6">
+      <h2 class="text-lg font-bold mb-4">Demo</h2>
+      <div class="space-y-4">
+        <div>
+          <label class="text-xs text-muted mb-1 block">Fecha y hora del demo</label>
+          <input type="datetime-local" id="demo-fecha" value="${demo.fechaHora.slice(0, 16)}" class="w-full bg-bg border border-border rounded-lg px-4 py-2.5 text-sm text-white focus:outline-none focus:border-accent transition-all">
+          <div class="apply-note">Por defecto: sábado 13 dic 2026, 09:15. Todas las páginas que calculan estados la usan.</div>
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button onclick="saveDemoFecha()" class="bg-primary hover:bg-primary-hover text-white text-sm font-semibold px-6 py-2.5 rounded-lg transition-all min-h-[44px]">Guardar</button>
+        </div>
+        <div class="border-t border-border pt-4">
+          <h3 class="text-sm font-bold mb-3">Restablecer datos de ejemplo</h3>
+          <p class="text-xs text-muted mb-3">Vuelve a cargar data.js en todo el sitio (para la presentación).</p>
+          <button onclick="resetAllData()" class="bg-emergency hover:bg-red-700 text-white text-sm font-semibold px-6 py-2.5 rounded-lg transition-all min-h-[44px]">Restablecer todo</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function saveDemoFecha() {
+  const fecha = document.getElementById('demo-fecha').value;
+  if (!fecha) { toast('Selecciona una fecha y hora'); return; }
+  KavariStore.cambiar('demo.fechaHora', fecha + ':00');
+  showNotice('Hora del demo actualizada · se aplicó en todo el sitio');
+  toast('Hora del demo guardada');
+}
+
+function resetAllData() {
+  if (!confirm('¿Restablecer todos los datos de ejemplo?')) return;
+  KavariStore.restablecer();
+  // Also reset other localStorage keys
+  localStorage.removeItem('kavari_tareas');
+  localStorage.removeItem('kavari_saved_phrases');
+  localStorage.removeItem('kavari_offline_pkg');
+  localStorage.removeItem('kavari_contacts');
+  localStorage.removeItem('kavari_favorites');
+  localStorage.removeItem('kavari_filter');
+  localStorage.removeItem('kavari_last_save');
+  localStorage.removeItem('kavari_reservations');
+  showNotice('Datos restablecidos · todo el sitio vuelve a los valores originales');
+  toast('Datos restablecidos');
+  setTimeout(() => location.reload(), 1000);
+}
+
+// === NAVIGATION ===
+// (moved to DOMContentLoaded)
+
+// Hash navigation
+function handleHash() {
+  const hash = window.location.hash.replace('#', '');
+  if (hash && sections[hash]) {
+    showSection(hash);
+  } else {
+    showSection('perfil');
+  }
+}
+
+window.addEventListener('hashchange', handleHash);
+
+// === HELPERS ===
+function showNotice(msg) {
+  const notice = document.getElementById('change-notice');
+  notice.textContent = msg;
+  notice.classList.remove('hidden');
+  setTimeout(() => notice.classList.add('hidden'), 3000);
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.opacity = '1';
+  t.style.transform = 'translate(-50%, 0)';
+  setTimeout(() => {
+    t.style.opacity = '0';
+    t.style.transform = 'translate(-50%, 18px)';
+  }, 2500);
+}
+
+// === INIT ===
+document.addEventListener('DOMContentLoaded', () => {
+  KavariStore.initStore();
+  KavariUtils.aplicarAccesibilidad();
+  KavariUtils.aplicarIdioma();
+
+  // Mobile menu
+  document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+    document.getElementById('sidebar').classList.toggle('hidden');
+    document.getElementById('sidebar').classList.toggle('flex');
+  });
+
+  // Subscribe to changes
+  KavariStore.suscribirGlobal((ruta, valor) => {
+    // Update header name
+    const nombre = KavariStore.obtener('perfil.nombre');
+    document.getElementById('header-name').textContent = nombre;
+    document.getElementById('header-avatar').textContent = nombre[0];
+    // Update sidebar country
+    const pais = KavariStore.obtener('viaje.pais');
+    document.getElementById('sidebar-country').textContent = pais;
+  });
+
+  // Attach config nav listeners
+  document.querySelectorAll('.config-nav-item').forEach(btn => {
+    btn.addEventListener('click', () => {
+      showSection(btn.getAttribute('data-section'));
+    });
+  });
+
+  // Apply initial values
+  const perfil = KavariStore.obtener('perfil');
+  document.getElementById('header-name').textContent = perfil.nombre;
+  document.getElementById('header-avatar').textContent = perfil.nombre[0];
+  document.getElementById('sidebar-country').textContent = KavariStore.obtener('viaje.pais');
+
+  handleHash();
+});
+
+function openHelpModal() {
+  document.getElementById('help-modal').classList.remove('hidden');
+  document.getElementById('help-modal').classList.add('flex');
+}
+function closeHelpModal() {
+  document.getElementById('help-modal').classList.add('hidden');
+  document.getElementById('help-modal').classList.remove('flex');
+}
+
+function toggleKari() {
+  const panel = document.getElementById('kari-panel');
+  if (panel) panel.classList.toggle('hidden');
+}
+function openBotpressFull() {
+  window.open('https://cdn.botpress.cloud/webchat/v3.7/shareable.html?configUrl=https://files.bpcontent.cloud/2026/08/28/15/20260828152119-R3AVOYXO.json', '_blank', 'width=400,height=600');
+}
+</script>
+
+<!-- Help Center Modal -->
+<div id="help-modal" class="fixed inset-0 bg-black/70 z-[70] hidden flex items-center justify-center p-4" style="background: rgba(6,14,31,0.8); backdrop-filter: blur(8px);">
+  <div class="bg-surface border border-border rounded-2xl max-w-lg w-full p-6 relative max-h-[90vh] overflow-y-auto" style="background: #102540;">
+    <button onclick="closeHelpModal()" class="absolute top-4 right-4 text-muted hover:text-white p-1.5 rounded-lg hover:bg-surface transition-all">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+    <h3 class="text-xl font-bold mb-4">Centro de ayuda</h3>
+    <div class="space-y-4">
+      <div class="bg-bg border border-border rounded-xl p-4">
+        <h4 class="text-sm font-bold mb-2">¿Cómo funciona KAVARI?</h4>
+        <p class="text-xs text-muted">KAVARI te acompaña antes, durante y después de tu viaje. Planifica tu itinerario, descubre destinos, gestiona tu presupuesto y accede a emergencias.</p>
+      </div>
+      <div class="bg-bg border border-border rounded-xl p-4">
+        <h4 class="text-sm font-bold mb-2">Preguntas frecuentes</h4>
+        <div class="space-y-2 text-xs text-muted">
+          <div><strong class="text-white">¿Necesito cuenta?</strong> No, funciona sin registro. Tus datos se guardan localmente.</div>
+          <div><strong class="text-white">¿Funciona sin internet?</strong> Sí, si guardaste tu viaje. El mapa, traductor y KARI necesitan conexión.</div>
+          <div><strong class="text-white">¿Los precios son exactos?</strong> Son estimados. Verifica con el proveedor.</div>
+          <div><strong class="text-white">¿KAVARI vende eSIM?</strong> No, solo te guía a proveedores como Airalo y Holafly.</div>
+        </div>
+      </div>
+      <div class="bg-bg border border-border rounded-xl p-4">
+        <h4 class="text-sm font-bold mb-2">Contacto</h4>
+        <p class="text-xs text-muted">Escríbenos a: ayuda@kavari.com</p>
+        <p class="text-xs text-muted">WhatsApp: +507 6463-5619</p>
+      </div>
+      <button onclick="closeHelpModal()" class="w-full bg-primary hover:bg-primary-hover text-white font-semibold py-2.5 rounded-lg transition-all min-h-[44px]">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- KARI floating widget -->
+<div id="kari-widget" class="fixed bottom-20 md:bottom-6 right-4 md:right-6 z-50" style="animation: float 3s ease-in-out infinite;">
+  <div class="relative">
+    <div id="kari-bubble" class="absolute -top-12 right-0 bg-surface border border-border rounded-xl px-4 py-2 text-sm shadow-lg whitespace-nowrap hidden" style="background: #102540; backdrop-filter: blur(16px);">
+      ¿Te ayudo con tu plan?
+      <div class="absolute -bottom-2 right-6 w-3 h-3 bg-surface border-r border-b border-border rotate-45" style="background: #102540;"></div>
+    </div>
+    <button onclick="toggleKari()" aria-label="Abrir el chat con KARI, tu asistente de viaje" class="block hover:scale-110 transition-transform" style="background: transparent; border: none; filter: drop-shadow(0 8px 20px rgba(0,0,0,0.5)) drop-shadow(0 0 15px rgba(46,196,241,0.4));">
+      <img src="img/kari.png" alt="KARI" width="96" height="146" class="w-20 md:w-24 h-auto" style="background: transparent;" onerror="this.onerror=null;this.src='img/kari.svg'">
+    </button>
+  </div>
+</div>
+
+<!-- KARI chat panel (Botpress) -->
+<div id="kari-panel" class="fixed bottom-[12rem] md:bottom-44 right-4 md:right-6 w-[calc(100vw-2rem)] md:w-96 bg-surface border border-border rounded-2xl shadow-2xl z-50 hidden overflow-hidden" style="background: #102540; backdrop-filter: blur(24px);">
+  <div class="p-4 border-b border-border flex items-center justify-between">
+    <div class="flex items-center gap-2">
+      <img src="img/kari.png" alt="KARI" width="36" height="36" class="w-8 h-8 object-contain" onerror="this.onerror=null;this.src='img/kari.svg'">
+      <span class="font-bold text-sm">KARI · Botpress</span>
+    </div>
+    <div class="flex gap-2">
+      <button onclick="openBotpressFull()" class="text-muted hover:text-white p-1.5 rounded-lg hover:bg-surface transition-all" title="Abrir en ventana completa">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+      </button>
+      <button onclick="toggleKari()" class="text-muted hover:text-white p-1.5 rounded-lg hover:bg-surface transition-all">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="h-96">
+    <iframe src="https://cdn.botpress.cloud/webchat/v3.7/shareable.html?configUrl=https://files.bpcontent.cloud/2026/08/28/15/20260828152119-R3AVOYXO.json" width="100%" height="100%" frameborder="0"></iframe>
+  </div>
+</div>
+
+</body>
+</html>

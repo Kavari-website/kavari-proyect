@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KAVARI · Traductor</title>
+<script>
+window.tailwind = window.tailwind || {};
+window.tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        bg: '#0A1A2F',
+        surface: '#102540',
+        border: 'rgba(46,196,241,0.15)',
+        'border-hover': 'rgba(46,196,241,0.4)',
+        primary: '#1E6FB8',
+        'primary-hover': '#155a96',
+        accent: '#2EC4F1',
+        text: '#FFFFFF',
+        muted: '#94A3B8',
+        emergency: '#E5484D',
+        star: '#FBBF24',
+        saved: '#10B981',
+        warning: '#F97316',
+        orange: '#F97316',
+      },
+      fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+    }
+  }
+}
+</script>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  body { font-family: 'Inter', system-ui, sans-serif; background: #0A1A2F; color: #FFFFFF; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: #0A1A2F; }
+  ::-webkit-scrollbar-thumb { background: #1E293B; border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: #2EC4F1; }
+  .sidebar-item:hover { background: rgba(30,111,184,0.15); }
+  .sidebar-item.active { background: #1E6FB8; color: #FFFFFF; }
+  .card-hover:hover { border-color: rgba(46,196,241,0.4); }
+  .icon { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .icon-sm { width: 16px; height: 16px; }
+  .icon-lg { width: 24px; height: 24px; }
+  .tab-btn.active { background: #1E6FB8; color: #FFFFFF; border-color: #1E6FB8; }
+  .tab-btn:not(.active) { background: transparent; border-color: rgba(46,196,241,0.15); color: #94A3B8; }
+  .tab-btn:not(.active):hover { border-color: #2EC4F1; color: #FFFFFF; }
+  .modal-overlay { backdrop-filter: blur(4px); }
+  .toast { transition: all .3s; }
+  .progress-bar { transition: width .5s ease; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .animate-spin { animation: spin 1s linear infinite; }
+  .kari-bubble { animation: float 3s ease-in-out infinite; }
+  @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+  .cat-btn.active { background: #1E6FB8; color: #FFFFFF; border-color: #1E6FB8; }
+  .cat-btn:not(.active) { background: transparent; border-color: rgba(46,196,241,0.15); color: #94A3B8; }
+  .cat-btn:not(.active):hover { border-color: #2EC4F1; color: #FFFFFF; }
+  .phrase-row:hover { border-color: rgba(46,196,241,0.4); }
+  .offline-bar { animation: slideDown .3s ease; }
+  @keyframes slideDown { from { transform: translateY(-100%); } to { transform: translateY(0); } }
+  .show-mode { font-size: 2.5rem; line-height: 1.2; }
+  @media (max-width: 767px) {
+    .two-col { grid-template-columns: 1fr; }
+  }
+  /* Focus visible */
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+    outline: 2px solid #2EC4F1;
+    outline-offset: 2px;
+  }
+</style>
+<link rel="stylesheet" href="css/kavari-design.css?v=2">
+<script src="js/config.js"></script>
+<script>
+// Try to load local config (gitignored, contains real keys)
+(function() {
+  var s = document.createElement('script');
+  s.src = 'js/config.local.js';
+  s.onerror = function() { console.log('config.local.js not found, using defaults'); };
+  document.head.appendChild(s);
+})();
+</script>
+  <link rel="icon" type="image/png" href="img/logo-icono.png">
+</head>
+<body class="min-h-screen">
+
+<!-- Offline bar -->
+<div id="offline-bar" class="fixed top-0 left-0 right-0 bg-orange/90 text-white text-sm font-semibold py-2 px-4 text-center z-[60] hidden">
+  Sin conexión · viendo lo que guardaste
+</div>
+
+<!-- Sidebar -->
+<aside id="sidebar" class="fixed left-0 top-0 h-screen w-[250px] bg-surface border-r border-border z-50 hidden md:flex flex-col sidebar-premium">
+  <div class="sidebar-logo" style="padding: 24px 16px 20px;">
+    <a href="inicio.html" style="display: block;">
+      <img src="img/logo-kavari-horizontal-blanco.png" alt="KAVARI" style="width: 100%; max-width: 220px; height: auto; display: block;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-accent items-center justify-center shadow-lg shadow-primary/30" style="display:none">
+        <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+      </div>
+    </a>
+  </div>  <div class="px-4 py-3 border-b border-border">
+    <div class="flex items-center gap-2 text-sm text-muted bg-bg rounded-lg px-3 py-2 border border-border cursor-pointer hover:border-accent transition-all">
+      <svg class="icon-sm" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+      <span>Panamá</span>
+      <svg class="icon-sm ml-auto" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+    </div>
+  </div>
+  <nav class="flex-1 overflow-y-auto p-4 space-y-6">
+    <div>
+      <div class="text-xs font-semibold text-muted uppercase tracking-wider mb-2 px-2">Mi Viaje</div>
+      <div class="space-y-1">
+        <a href="inicio.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg> Inicio del viaje
+        </a>
+        <a href="explorar.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Explorar
+        </a>
+        <a href="explorar.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg> Mis favoritos
+        </a>
+        <a href="reservas.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> Mis reservas
+        </a>
+        <a href="configuracion.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> Mi perfil
+        </a>
+      </div>
+    </div>
+    <div>
+      <div class="text-xs font-semibold text-muted uppercase tracking-wider mb-2 px-2">Planner</div>
+      <div class="space-y-1">
+        <a href="itinerario.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> Mi itinerario
+        </a>
+        <a href="presupuesto.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg> Mi presupuesto
+        </a>
+        <a href="antes-de-viajar.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg> Antes de viajar
+        </a>
+        <a href="traductor.html" class="sidebar-item active flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><path d="M5 8l6 6"/><path d="M4 14l6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="M22 22l-5-10-5 10"/><path d="M14 18h6"/></svg> Traductor
+        </a>
+      </div>
+    </div>
+    <div>
+      <div class="text-xs font-semibold text-muted uppercase tracking-wider mb-2 px-2">SafeTrip</div>
+      <div class="space-y-1">
+        <a href="emergencia.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Emergencia
+        </a>
+        <a href="documentos.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg> Documentos y alertas
+        </a>
+      </div>
+    </div>
+    <div>
+      <div class="text-xs font-semibold text-muted uppercase tracking-wider mb-2 px-2">Connect</div>
+      <div class="space-y-1">
+        <a href="servicios.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg> Servicios
+        </a>
+        <a href="tours.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg> Tours y guías
+        </a>
+        <a href="reservas.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> Mis reservas
+        </a>
+      </div>
+    </div>
+    <div>
+      <div class="text-xs font-semibold text-muted uppercase tracking-wider mb-2 px-2">Ayuda</div>
+      <div class="space-y-1">
+        <a href="#" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all" onclick="openHelpModal(); return false;">
+          <svg class="icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Centro de ayuda
+        </a>
+        <a href="#" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all" onclick="toast('Configuración'); return false;">
+          <svg class="icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> Configuración
+        </a>
+      </div>
+    </div>
+  </nav>
+  <div class="p-4 border-t border-border">
+    <div class="text-xs text-muted text-center">KAVARI · Explora · Planifica · Viaja mejor</div>
+  </div>
+</aside>
+
+<button id="mobile-menu-btn" class="md:hidden fixed top-4 left-4 z-50 p-2 rounded-lg bg-surface border border-border text-white">
+  <svg class="icon" viewBox="0 0 24 24"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+</button>
+
+<!-- Main content -->
+<div class="md:ml-[250px] min-h-screen flex flex-col">
+  <!-- Header -->
+  <header class="sticky top-0 z-40 bg-bg border-b border-border px-6 py-3 flex items-center gap-4 header-premium">
+    <div class="flex items-center gap-2 text-sm">
+      <span class="text-muted">Planner</span>
+      <svg class="icon-sm text-muted" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+      <span class="text-white font-medium">Traductor</span>
+    </div>
+    <div class="flex-1 max-w-md mx-4">
+      <div class="relative">
+        <svg class="icon-sm text-muted absolute left-3 top-1/2 -translate-y-1/2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" placeholder="Buscar..." class="w-full bg-surface border border-border rounded-lg pl-10 pr-4 py-2 text-sm text-white placeholder-muted focus:outline-none focus:border-accent transition-all">
+      </div>
+    </div>
+    <div class="flex items-center gap-3">
+      <button onclick="location.href='tel:911'" class="flex items-center gap-2 bg-emergency hover:bg-red-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition-all min-h-[44px]">
+        <svg class="icon-sm" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg> Emergencia 911
+      </button>
+      <button class="p-2 rounded-lg hover:bg-surface transition-all text-muted hover:text-white">
+        <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+      </button>
+      <button class="p-2 rounded-lg hover:bg-surface transition-all text-muted hover:text-white relative">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span class="absolute top-1 right-1 w-2 h-2 bg-accent rounded-full"></span>
+      </button>
+      <div class="flex items-center gap-2 cursor-pointer hover:bg-surface rounded-lg px-2 py-1 transition-all">
+        <div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-sm font-bold">R</div>
+        <span class="text-sm font-medium hidden lg:block">Rafael</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 p-6 pb-20 md:pb-6">
+    <!-- Page header -->
+    <div class="mb-6">
+      <div class="text-xs font-bold text-star uppercase tracking-wider mb-1">IDIOMAS · FRASES</div>
+      <h1 class="text-3xl font-bold">Traductor</h1>
+      <p class="text-muted text-sm mt-1">Escribe, traduce y guarda frases para tu viaje</p>
+    </div>
+
+    <!-- Two columns -->
+    <div class="grid grid-cols-1 lg:grid-cols-5 gap-6 two-col">
+      <!-- Left column (60%) -->
+      <div class="lg:col-span-3 space-y-6">
+        <!-- Translator card -->
+        <div class="bg-surface border border-border rounded-2xl p-6">
+          <!-- Language selectors -->
+          <div class="flex items-center gap-3 mb-4">
+            <select id="lang-from" class="bg-bg border border-border rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-accent transition-all">
+              <option value="es">🇪🇸 Español</option>
+              <option value="en">🇬🇧 Inglés</option>
+              <option value="pt">🇧🇷 Portugués</option>
+              <option value="fr">🇫🇷 Francés</option>
+            </select>
+            <button id="swap-btn" aria-label="Intercambiar idiomas" class="w-10 h-10 rounded-full bg-surface border border-border hover:border-accent flex items-center justify-center transition-all flex-shrink-0">
+              <svg class="icon text-muted" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 5 5 12 12 19"/><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 19 19 12 12 5"/></svg>
+            </button>
+            <select id="lang-to" class="bg-bg border border-border rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-accent transition-all">
+              <option value="en">🇬🇧 Inglés</option>
+              <option value="es">🇪🇸 Español</option>
+              <option value="pt">🇧🇷 Portugués</option>
+              <option value="fr">🇫🇷 Francés</option>
+            </select>
+          </div>
+
+          <!-- Text boxes -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+            <!-- Origin text -->
+            <div class="relative">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-sm font-semibold text-muted" id="label-from">Español</span>
+                <span class="text-xs text-muted" id="char-count">0 / 500</span>
+              </div>
+              <textarea id="text-from" placeholder="Escribe en español..." maxlength="500" class="w-full h-32 bg-bg border border-border rounded-lg p-4 text-white placeholder-muted resize-none focus:outline-none focus:border-accent transition-all" aria-label="Texto a traducir"></textarea>
+              <button id="clear-btn" aria-label="Borrar texto" class="absolute bottom-3 right-3 p-1.5 rounded-md hover:bg-surface transition-all text-muted hover:text-white">
+                <svg class="icon-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+            </div>
+            <!-- Translation -->
+            <div class="relative">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-sm font-semibold text-muted" id="label-to">Inglés</span>
+              </div>
+              <textarea id="text-to" placeholder="Translation..." class="w-full h-32 bg-bg border border-border rounded-lg p-4 text-white placeholder-muted resize-none focus:outline-none focus:border-accent transition-all" readonly aria-live="polite" aria-label="Traducción"></textarea>
+              <div class="absolute bottom-3 right-3 flex items-center gap-2">
+                <button id="speak-btn" aria-label="Escuchar traducción" class="p-1.5 rounded-md hover:bg-surface transition-all text-muted hover:text-white">
+                  <svg class="icon-sm" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                </button>
+                <button id="copy-btn" aria-label="Copiar traducción" class="p-1.5 rounded-md hover:bg-surface transition-all text-muted hover:text-white">
+                  <svg class="icon-sm" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                </button>
+                <button id="fav-translate-btn" aria-label="Guardar frase" class="p-1.5 rounded-md hover:bg-surface transition-all text-muted hover:text-star">
+                  <svg class="icon-sm" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                </button>
+                <button id="show-mode-btn" aria-label="Modo mostrar" class="p-1.5 rounded-md hover:bg-surface transition-all text-muted hover:text-white">
+                  <svg class="icon-sm" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex justify-center mb-3">
+            <button id="translate-btn" class="bg-primary hover:bg-primary-hover text-white font-semibold px-8 py-3 rounded-lg transition-all min-h-[44px] flex items-center gap-2">
+              <svg class="icon" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg> Traducir
+            </button>
+          </div>
+          <div id="translate-status" class="text-xs text-muted text-center hidden"></div>
+          <div class="text-xs text-muted text-center mt-2">Traducción automática · puede tener errores · Requiere conexión · MyMemory</div>
+        </div>
+
+        <!-- Phrase categories card -->
+        <div class="bg-surface border border-border rounded-2xl p-6">
+          <h2 class="text-lg font-bold mb-4">Frases por situación</h2>
+          <div class="grid grid-cols-3 md:grid-cols-6 gap-2 mb-4">
+            <button class="cat-btn active flex flex-col items-center gap-1 px-2 py-3 rounded-lg border text-xs font-medium transition-all min-h-[44px]" data-cat="transporte">
+              <svg class="icon-sm" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg> Transporte
+            </button>
+            <button class="cat-btn flex flex-col items-center gap-1 px-2 py-3 rounded-lg border text-xs font-medium transition-all min-h-[44px]" data-cat="comida">
+              <svg class="icon-sm" viewBox="0 0 24 24"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3"/></svg> Comida
+            </button>
+            <button class="cat-btn flex flex-col items-center gap-1 px-2 py-3 rounded-lg border text-xs font-medium transition-all min-h-[44px]" data-cat="alojamiento">
+              <svg class="icon-sm" viewBox="0 0 24 24"><path d="M3 7v11a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7"/><path d="M21 10H3"/><path d="M7 10V7a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v3"/></svg> Alojamiento
+            </button>
+            <button class="cat-btn flex flex-col items-center gap-1 px-2 py-3 rounded-lg border text-xs font-medium transition-all min-h-[44px]" data-cat="compras">
+              <svg class="icon-sm" viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg> Compras
+            </button>
+            <button class="cat-btn flex flex-col items-center gap-1 px-2 py-3 rounded-lg border text-xs font-medium transition-all min-h-[44px]" data-cat="salud">
+              <svg class="icon-sm" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg> Salud
+            </button>
+            <button class="cat-btn flex flex-col items-center gap-1 px-2 py-3 rounded-lg border text-xs font-medium transition-all min-h-[44px] text-emergency border-emergency/30" data-cat="emergencia">
+              <svg class="icon-sm" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Emergencia
+            </button>
+          </div>
+          <div id="phrase-list" class="space-y-2">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Right column (40%) -->
+      <div class="lg:col-span-2 space-y-6">
+        <!-- Emergency phrases -->
+        <div class="bg-surface border border-emergency/30 rounded-2xl p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-lg font-bold flex items-center gap-2">
+              <svg class="icon text-emergency" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Frases de emergencia
+            </h2>
+            <span class="text-xs font-semibold bg-emergency/20 text-emergency px-2 py-1 rounded-md">Revisadas por el equipo</span>
+          </div>
+          <p class="text-xs text-muted mb-3">Texto disponible sin internet si lo guardaste</p>
+          <div id="emergency-phrases" class="space-y-2">
+            <!-- Rendered by JS -->
+          </div>
+          <button onclick="switchCat('emergencia')" class="mt-3 text-xs text-accent hover:underline">Ver todas →</button>
+        </div>
+
+        <!-- Saved phrases -->
+        <div class="bg-surface border border-border rounded-2xl p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-lg font-bold flex items-center gap-2">
+              <svg class="icon text-star" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> Mis frases guardadas
+            </h2>
+            <span class="text-xs font-semibold bg-star/20 text-star px-2 py-1 rounded-md" id="saved-count">0 frases</span>
+          </div>
+          <div id="saved-phrases-list" class="space-y-2">
+            <!-- Rendered by JS -->
+          </div>
+          <button onclick="openSavedPanel()" class="mt-3 text-xs text-accent hover:underline">Ver todas →</button>
+        </div>
+
+        <!-- Offline package -->
+        <div class="bg-surface border border-border rounded-2xl p-5">
+          <h2 class="text-lg font-bold mb-3 flex items-center gap-2">
+            <svg class="icon text-primary" viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg> Paquete sin conexión
+          </h2>
+          <div class="flex items-center gap-2 mb-3">
+            <span id="pkg-status-dot" class="w-2 h-2 rounded-full bg-muted"></span>
+            <span class="text-sm font-semibold" id="pkg-status-text">Sin guardar</span>
+          </div>
+          <div class="text-xs text-muted mb-3" id="pkg-info">0 frases</div>
+          <div id="pkg-lang-warning" class="hidden bg-warning/10 border border-warning/30 rounded-lg p-2 text-xs text-warning mb-3"></div>
+          <button id="update-pkg-btn" class="w-full bg-primary hover:bg-primary-hover text-white font-semibold py-2.5 rounded-lg transition-all min-h-[44px]">
+            Actualizar paquete
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer note -->
+    <div class="text-center text-xs text-muted py-4 mt-4">El audio depende de las voces disponibles en tu dispositivo · Datos de ejemplo</div>
+  </main>
+</div>
+
+<!-- Show mode overlay -->
+<div id="show-mode" class="fixed inset-0 bg-bg z-[80] hidden flex items-center justify-center p-8 cursor-pointer" onclick="closeShowMode()">
+  <div class="text-center">
+    <div id="show-text" class="show-mode font-bold mb-4"></div>
+    <div class="text-muted text-sm">Toca para cerrar</div>
+  </div>
+</div>
+
+<!-- Saved phrases panel -->
+<div id="saved-panel" class="fixed inset-0 bg-black/70 z-[70] hidden modal-overlay flex items-center justify-center p-4">
+  <div class="bg-surface border border-border rounded-2xl max-w-lg w-full p-6 relative max-h-[90vh] overflow-y-auto">
+    <button onclick="closeSavedPanel()" class="absolute top-4 right-4 text-muted hover:text-white">
+      <svg class="icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+    <h3 class="text-xl font-bold mb-4">Mis frases guardadas</h3>
+    <input type="text" id="saved-search" placeholder="Buscar..." class="w-full bg-bg border border-border rounded-lg px-4 py-2.5 text-sm text-white placeholder-muted focus:outline-none focus:border-accent transition-all mb-4">
+    <div id="saved-panel-list" class="space-y-2">
+      <!-- Rendered by JS -->
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-surface text-white px-6 py-3 rounded-lg border border-border text-sm font-semibold opacity-0 pointer-events-none transition-all z-50 shadow-xl"></div>
+
+<!-- Mobile bottom nav -->
+<nav class="md:hidden fixed bottom-0 left-0 right-0 bg-surface border-t border-border z-40 flex justify-around py-2 bottom-nav-premium">
+  <a href="inicio.html" class="flex flex-col items-center gap-1 text-muted text-xs min-h-[44px] justify-center">
+    <svg class="icon-sm" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg> Inicio
+  </a>
+  <a href="explorar.html" class="flex flex-col items-center gap-1 text-muted text-xs min-h-[44px] justify-center">
+    <svg class="icon-sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Explorar
+  </a>
+  <a href="itinerario.html" class="flex flex-col items-center gap-1 text-muted text-xs min-h-[44px] justify-center">
+    <svg class="icon-sm" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> Planner
+  </a>
+  <a href="emergencia.html" class="flex flex-col items-center gap-1 text-muted text-xs min-h-[44px] justify-center">
+    <svg class="icon-sm" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> SafeTrip
+  </a>
+  <a href="tours.html" class="flex flex-col items-center gap-1 text-muted text-xs min-h-[44px] justify-center">
+    <svg class="icon-sm" viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg> Connect
+  </a>
+</nav>
+
+<!-- Mobile planner tabs -->
+<div class="md:hidden fixed bottom-14 left-0 right-0 bg-surface border-t border-border z-30 flex justify-around py-1">
+  <a href="itinerario.html" class="text-xs text-muted px-2 py-1">Itinerario</a>
+  <a href="presupuesto.html" class="text-xs text-muted px-2 py-1">Presupuesto</a>
+  <a href="antes-de-viajar.html" class="text-xs text-muted px-2 py-1">Antes de viajar</a>
+  <a href="traductor.html" class="text-xs text-accent font-semibold px-2 py-1">Traductor</a>
+</div>
+
+<script>
+// === DATA ===
+const IDIOMAS = [
+  { codigo: 'es', nombre: 'Español', bandera: 'es' },
+  { codigo: 'en', nombre: 'Inglés', bandera: 'gb' },
+  { codigo: 'pt', nombre: 'Portugués', bandera: 'br' },
+  { codigo: 'fr', nombre: 'Francés', bandera: 'fr' },
+];
+
+const FRASES = [
+  // Transporte
+  { id:1, categoria:'transporte', es:'¿Cuánto cuesta el pasaje?', en:'How much is the ticket?', pt:'Quanto custa a passagem?', fr:'Combien coûte le billet?', emergencia:false, revisada:true },
+  { id:2, categoria:'transporte', es:'¿Este bus va a Boquete?', en:'Does this bus go to Boquete?', pt:'Este ônibus vai para Boquete?', fr:'Ce bus va-t-il à Boquete?', emergencia:false, revisada:true },
+  { id:3, categoria:'transporte', es:'Pare aquí, por favor', en:'Stop here, please', pt:'Pare aqui, por favor', fr:'Arrêtez ici, s\'il vous plaît', emergencia:false, revisada:true },
+  { id:4, categoria:'transporte', es:'¿Dónde está la parada del bus?', en:'Where is the bus stop?', pt:'Onde fica a parada de ônibus?', fr:'Où est l\'arrêt de bus?', emergencia:false, revisada:true },
+  { id:5, categoria:'transporte', es:'¿A qué hora sale el próximo?', en:'What time does the next one leave?', pt:'A que horas sai o próximo?', fr:'À quelle heure part le prochain?', emergencia:false, revisada:true },
+  // Comida
+  { id:6, categoria:'comida', es:'Sin picante, por favor', en:'No spicy, please', pt:'Sem pimenta, por favor', fr:'Pas épicé, s\'il vous plaît', emergencia:false, revisada:true },
+  { id:7, categoria:'comida', es:'¿Aceptan tarjeta?', en:'Do you accept cards?', pt:'Aceitam cartão?', fr:'Acceptez-vous la carte?', emergencia:false, revisada:true },
+  { id:8, categoria:'comida', es:'La cuenta, por favor', en:'The check, please', pt:'A conta, por favor', fr:'L\'addition, s\'il vous plaît', emergencia:false, revisada:true },
+  { id:9, categoria:'comida', es:'Soy vegetariano', en:'I am vegetarian', pt:'Sou vegetariano', fr:'Je suis végétarien', emergencia:false, revisada:true },
+  { id:10, categoria:'comida', es:'¿Qué me recomienda?', en:'What do you recommend?', pt:'O que você recomenda?', fr:'Que recommandez-vous?', emergencia:false, revisada:true },
+  // Alojamiento
+  { id:11, categoria:'alojamiento', es:'Tengo una reserva', en:'I have a reservation', pt:'Tenho uma reserva', fr:'J\'ai une réservation', emergencia:false, revisada:true },
+  { id:12, categoria:'alojamiento', es:'¿A qué hora es el check-out?', en:'What time is check-out?', pt:'A que horas é o check-out?', fr:'À quelle heure est le check-out?', emergencia:false, revisada:true },
+  { id:13, categoria:'alojamiento', es:'¿Hay WiFi?', en:'Is there WiFi?', pt:'Tem WiFi?', fr:'Y a-t-il du WiFi?', emergencia:false, revisada:true },
+  { id:14, categoria:'alojamiento', es:'Necesito toallas extra', en:'I need extra towels', pt:'Preciso de toalhas extras', fr:'J\'ai besoin de serviettes supplémentaires', emergencia:false, revisada:true },
+  { id:15, categoria:'alojamiento', es:'¿Dónde está el ascensor?', en:'Where is the elevator?', pt:'Onde fica o elevador?', fr:'Où est l\'ascenseur?', emergencia:false, revisada:true },
+  // Compras
+  { id:16, categoria:'compras', es:'¿Cuánto cuesta?', en:'How much is it?', pt:'Quanto custa?', fr:'Combien ça coûte?', emergencia:false, revisada:true },
+  { id:17, categoria:'compras', es:'¿Tiene otro color?', en:'Do you have another color?', pt:'Tem outra cor?', fr:'Avez-vous une autre couleur?', emergencia:false, revisada:true },
+  { id:18, categoria:'compras', es:'¿Acepta tarjeta?', en:'Do you accept cards?', pt:'Aceita cartão?', fr:'Acceptez-vous la carte?', emergencia:false, revisada:true },
+  { id:19, categoria:'compras', es:'¿Puede hacerme un descuento?', en:'Can you give me a discount?', pt:'Pode me dar um desconto?', fr:'Pouvez-vous me faire un rabais?', emergencia:false, revisada:true },
+  { id:20, categoria:'compras', es:'Solo estoy mirando', en:'I am just looking', pt:'Estou só olhando', fr:'Je regarde seulement', emergencia:false, revisada:true },
+  // Salud
+  { id:21, categoria:'salud', es:'Soy alérgico a…', en:'I am allergic to…', pt:'Sou alérgico a…', fr:'Je suis allergique à…', emergencia:false, revisada:true },
+  { id:22, categoria:'salud', es:'¿Dónde hay una farmacia?', en:'Where is a pharmacy?', pt:'Onde tem uma farmácia?', fr:'Où y a-t-il une pharmacie?', emergencia:false, revisada:true },
+  { id:23, categoria:'salud', es:'Me duele la cabeza', en:'My head hurts', pt:'Minha cabeça dói', fr:'J\'ai mal à la tête', emergencia:false, revisada:true },
+  { id:24, categoria:'salud', es:'Necesito un médico', en:'I need a doctor', pt:'Preciso de um médico', fr:'J\'ai besoin d\'un médecin', emergencia:false, revisada:true },
+  { id:25, categoria:'salud', es:'¿Dónde está el hospital?', en:'Where is the hospital?', pt:'Onde fica o hospital?', fr:'Où est l\'hôpital?', emergencia:false, revisada:true },
+  // Emergencia
+  { id:26, categoria:'emergencia', es:'Necesito un médico', en:'I need a doctor', pt:'Preciso de um médico', fr:'J\'ai besoin d\'un médecin', emergencia:true, revisada:true },
+  { id:27, categoria:'emergencia', es:'Me robaron el pasaporte', en:'My passport was stolen', pt:'Roubaram meu passaporte', fr:'On m\'a volé mon passeport', emergencia:true, revisada:true },
+  { id:28, categoria:'emergencia', es:'Llame a la policía', en:'Call the police', pt:'Chame a polícia', fr:'Appelez la police', emergencia:true, revisada:true },
+  { id:29, categoria:'emergencia', es:'Estoy perdido', en:'I am lost', pt:'Estou perdido', fr:'Je suis perdu', emergencia:true, revisada:true },
+  { id:30, categoria:'emergencia', es:'Necesito ayuda', en:'I need help', pt:'Preciso de ajuda', fr:'J\'ai besoin d\'aide', emergencia:true, revisada:true },
+];
+
+// Country -> recommended language
+const PAIS_IDIOMA = {
+  'Panamá': 'en',
+  'Costa Rica': 'en',
+  'Colombia': 'en',
+  'México': 'en',
+  'Brasil': 'pt',
+  'Francia': 'fr',
+};
+
+// === STATE ===
+let langFrom = 'es';
+let langTo = 'en';
+let currentCat = 'transporte';
+let savedPhrases = JSON.parse(localStorage.getItem('kavari_saved_phrases') || '[]');
+let offlinePackage = JSON.parse(localStorage.getItem('kavari_offline_pkg') || 'null');
+let translationCache = JSON.parse(localStorage.getItem('kavari_translate_cache') || '[]');
+const MAX_CACHE = 50;
+let isOffline = !navigator.onLine;
+
+// === INIT ===
+function init() {
+  // Set default langTo based on country (Panamá -> inglés)
+  langTo = PAIS_IDIOMA['Panamá'] || 'en';
+  document.getElementById('lang-from').value = langFrom;
+  document.getElementById('lang-to').value = langTo;
+  updateLabels();
+
+  // Offline bar
+  if (isOffline) {
+    document.getElementById('offline-bar').classList.remove('hidden');
+    disableTranslator();
+  }
+
+  renderPhrases();
+  renderEmergencyPhrases();
+  renderSavedPhrases();
+  renderOfflinePackage();
+  checkPackageLangWarning();
+
+  // Event listeners
+  setupEventListeners();
+}
+
+function updateLabels() {
+  const fromLang = IDIOMAS.find(l => l.codigo === langFrom);
+  const toLang = IDIOMAS.find(l => l.codigo === langTo);
+  document.getElementById('label-from').textContent = fromLang ? fromLang.nombre : langFrom;
+  document.getElementById('label-to').textContent = toLang ? toLang.nombre : langTo;
+}
+
+function getPhraseText(phrase, lang) {
+  return phrase[lang] || phrase.es;
+}
+
+// === TRANSLATOR ===
+function setupEventListeners() {
+  // Language selectors
+  document.getElementById('lang-from').addEventListener('change', (e) => {
+    langFrom = e.target.value;
+    updateLabels();
+    renderPhrases();
+    checkPackageLangWarning();
+  });
+  document.getElementById('lang-to').addEventListener('change', (e) => {
+    langTo = e.target.value;
+    updateLabels();
+    renderPhrases();
+    renderEmergencyPhrases();
+    checkPackageLangWarning();
+  });
+
+  // Swap
+  document.getElementById('swap-btn').addEventListener('click', () => {
+    const tmp = langFrom;
+    langFrom = langTo;
+    langTo = tmp;
+    document.getElementById('lang-from').value = langFrom;
+    document.getElementById('lang-to').value = langTo;
+    // Swap texts too
+    const fromText = document.getElementById('text-from').value;
+    const toText = document.getElementById('text-to').value;
+    document.getElementById('text-from').value = toText;
+    document.getElementById('text-to').value = fromText;
+    updateLabels();
+    renderPhrases();
+    checkPackageLangWarning();
+  });
+
+  // Char count
+  document.getElementById('text-from').addEventListener('input', (e) => {
+    const len = e.target.value.length;
+    const counter = document.getElementById('char-count');
+    counter.textContent = `${len} / 500`;
+    if (len > 500) {
+      counter.classList.add('text-emergency');
+      document.getElementById('translate-btn').disabled = true;
+      document.getElementById('translate-btn').classList.add('opacity-50', 'cursor-not-allowed');
+    } else {
+      counter.classList.remove('text-emergency');
+      document.getElementById('translate-btn').disabled = false;
+      document.getElementById('translate-btn').classList.remove('opacity-50', 'cursor-not-allowed');
+    }
+  });
+
+  // Clear
+  document.getElementById('clear-btn').addEventListener('click', () => {
+    document.getElementById('text-from').value = '';
+    document.getElementById('text-to').value = '';
+    document.getElementById('char-count').textContent = '0 / 500';
+  });
+
+  // Translate
+  document.getElementById('translate-btn').addEventListener('click', doTranslate);
+
+  // Ctrl+Enter
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      e.preventDefault();
+      doTranslate();
+    }
+  });
+
+  // Speak
+  document.getElementById('speak-btn').addEventListener('click', () => {
+    const text = document.getElementById('text-to').value.trim();
+    if (!text) { toast('No hay traducción para escuchar'); return; }
+    speakText(text, langTo);
+  });
+
+  // Copy
+  document.getElementById('copy-btn').addEventListener('click', () => {
+    const text = document.getElementById('text-to').value.trim();
+    if (!text) { toast('No hay traducción para copiar'); return; }
+    navigator.clipboard.writeText(text).then(() => toast('Copiado')).catch(() => toast('No se pudo copiar'));
+  });
+
+  // Fav translate
+  document.getElementById('fav-translate-btn').addEventListener('click', () => {
+    const from = document.getElementById('text-from').value.trim();
+    const to = document.getElementById('text-to').value.trim();
+    if (!from || !to) { toast('Traduce primero'); return; }
+    savePhrase(from, to, 'api');
+  });
+
+  // Show mode
+  document.getElementById('show-mode-btn').addEventListener('click', () => {
+    const text = document.getElementById('text-to').value.trim();
+    if (!text) { toast('No hay traducción para mostrar'); return; }
+    showMode(text);
+  });
+
+  // Category buttons
+  document.querySelectorAll('.cat-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentCat = btn.getAttribute('data-cat');
+      renderPhrases();
+    });
+  });
+
+  // Update package
+  document.getElementById('update-pkg-btn').addEventListener('click', updatePackage);
+
+  // Saved search
+  document.getElementById('saved-search').addEventListener('input', (e) => {
+    renderSavedPanel(e.target.value);
+  });
+
+  // Mobile menu
+  document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+    document.getElementById('sidebar').classList.toggle('hidden');
+    document.getElementById('sidebar').classList.toggle('flex');
+  });
+
+  // Online/offline
+  window.addEventListener('online', () => {
+    isOffline = false;
+    document.getElementById('offline-bar').classList.add('hidden');
+    enableTranslator();
+  });
+  window.addEventListener('offline', () => {
+    isOffline = true;
+    document.getElementById('offline-bar').classList.remove('hidden');
+    disableTranslator();
+  });
+}
+
+// === TRANSLATE ===
+async function doTranslate() {
+  if (isOffline) {
+    toast('Sin conexión. Usa las frases guardadas');
+    return;
+  }
+  const text = document.getElementById('text-from').value.trim();
+  if (!text) { toast('Escribe algo para traducir'); return; }
+  if (text.length > 500) { toast('Máximo 500 caracteres'); return; }
+
+  // Check cache first
+  const cached = translationCache.find(c => c.from === text && c.langFrom === langFrom && c.langTo === langTo);
+  if (cached) {
+    document.getElementById('text-to').value = cached.to;
+    toast('Desde caché');
+    return;
+  }
+
+  const btn = document.getElementById('translate-btn');
+  const status = document.getElementById('translate-status');
+  btn.innerHTML = '<svg class="icon animate-spin" viewBox="0 0 24 24"><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="7.76" y2="7.76"/><line x1="16.24" y1="16.24" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/><line x1="4.93" y1="19.07" x2="7.76" y2="16.24"/><line x1="16.24" y1="7.76" x2="19.07" y2="4.93"/></svg> Traduciendo...';
+  btn.disabled = true;
+  status.textContent = 'Traduciendo...';
+  status.classList.remove('hidden');
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+
+  try {
+    // &de=correo para subir el límite diario (opcional, descomentar y poner tu correo)
+    const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${langFrom}|${langTo}`;
+    const res = await fetch(url, { signal: controller.signal });
+    clearTimeout(timeout);
+    const data = await res.json();
+
+    if (data.responseStatus === 429 || (data.responseData && data.responseData.translatedText && data.responseData.translatedText.includes('LIMIT'))) {
+      status.textContent = 'Llegaste al límite de traducciones de hoy. Las frases guardadas siguen disponibles.';
+      status.classList.add('text-warning');
+      return;
+    }
+
+    const translation = data.responseData?.translatedText || 'Error en traducción';
+    document.getElementById('text-to').value = translation;
+    status.textContent = '';
+    status.classList.add('hidden');
+
+    // Cache
+    translationCache.unshift({ from: text, to: translation, langFrom, langTo, fecha: new Date().toISOString() });
+    if (translationCache.length > MAX_CACHE) translationCache = translationCache.slice(0, MAX_CACHE);
+    localStorage.setItem('kavari_translate_cache', JSON.stringify(translationCache));
+
+  } catch (e) {
+    clearTimeout(timeout);
+    if (e.name === 'AbortError') {
+      status.textContent = 'No se pudo traducir. Intenta de nuevo';
+    } else {
+      status.textContent = 'No se pudo traducir. Intenta de nuevo';
+    }
+    status.classList.remove('hidden');
+    status.classList.add('text-emergency');
+  }
+
+  btn.innerHTML = '<svg class="icon" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg> Traducir';
+  btn.disabled = false;
+}
+
+function disableTranslator() {
+  document.getElementById('text-from').disabled = true;
+  document.getElementById('translate-btn').disabled = true;
+  document.getElementById('translate-btn').classList.add('opacity-50', 'cursor-not-allowed');
+  const status = document.getElementById('translate-status');
+  status.textContent = 'Sin conexión. Usa las frases guardadas';
+  status.classList.remove('hidden');
+  status.classList.add('text-warning');
+}
+
+function enableTranslator() {
+  document.getElementById('text-from').disabled = false;
+  document.getElementById('translate-btn').disabled = false;
+  document.getElementById('translate-btn').classList.remove('opacity-50', 'cursor-not-allowed');
+  const status = document.getElementById('translate-status');
+  status.textContent = '';
+  status.classList.add('hidden');
+  status.classList.remove('text-warning');
+}
+
+// === SPEECH ===
+function speakText(text, lang) {
+  if (!('speechSynthesis' in window)) {
+    toast('Tu dispositivo no tiene voz en este idioma');
+    return;
+  }
+  const voices = speechSynthesis.getVoices();
+  const voice = voices.find(v => v.lang.startsWith(lang));
+  if (!voice) {
+    toast('Tu dispositivo no tiene voz en este idioma');
+    return;
+  }
+  speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.voice = voice;
+  utter.lang = lang;
+  speechSynthesis.speak(utter);
+}
+
+// === PHRASES ===
+function renderPhrases() {
+  const list = document.getElementById('phrase-list');
+  list.innerHTML = '';
+  const phrases = FRASES.filter(f => f.categoria === currentCat);
+  phrases.forEach(p => {
+    const isSaved = savedPhrases.some(s => s.textoOrigen === p.es && s.textoDestino === getPhraseText(p, langTo));
+    const row = document.createElement('div');
+    row.className = 'phrase-row bg-bg border border-border rounded-lg p-3 flex items-center gap-3 transition-all cursor-pointer';
+    row.innerHTML = `
+      <div class="flex-1 text-sm text-white">${p.es}</div>
+      <svg class="icon-sm text-muted flex-shrink-0" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+      <div class="flex-1 text-sm text-muted">${getPhraseText(p, langTo)}</div>
+      <div class="flex items-center gap-1 flex-shrink-0">
+        <button aria-label="Escuchar" class="p-1.5 rounded-md hover:bg-surface transition-all text-muted hover:text-white" onclick="event.stopPropagation(); speakText(getPhraseText(FRASES.find(x=>x.id===${p.id}), '${langTo}'), '${langTo}')">
+          <svg class="icon-sm" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+        </button>
+        <button aria-label="Guardar" class="p-1.5 rounded-md hover:bg-surface transition-all ${isSaved ? 'text-star' : 'text-muted hover:text-star'}" onclick="event.stopPropagation(); savePhrase('${p.es.replace(/'/g, "\\'")}', '${getPhraseText(p, langTo).replace(/'/g, "\\'")}', 'equipo')">
+          <svg class="icon-sm" viewBox="0 0 24 24" ${isSaved ? 'fill="currentColor"' : ''}><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        </button>
+      </div>
+    `;
+    // Click to copy to translator
+    row.addEventListener('click', () => {
+      document.getElementById('text-from').value = p.es;
+      document.getElementById('text-to').value = getPhraseText(p, langTo);
+      document.getElementById('char-count').textContent = p.es.length + ' / 500';
+      toast('Frase copiada al traductor');
+    });
+    list.appendChild(row);
+  });
+}
+
+function switchCat(cat) {
+  currentCat = cat;
+  document.querySelectorAll('.cat-btn').forEach(b => {
+    b.classList.remove('active');
+    if (b.getAttribute('data-cat') === cat) b.classList.add('active');
+  });
+  renderPhrases();
+  // Scroll to phrases
+  document.getElementById('phrase-list').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+// === EMERGENCY PHRASES ===
+function renderEmergencyPhrases() {
+  const container = document.getElementById('emergency-phrases');
+  container.innerHTML = '';
+  const emerg = FRASES.filter(f => f.categoria === 'emergencia').slice(0, 3);
+  emerg.forEach(p => {
+    const row = document.createElement('div');
+    row.className = 'bg-bg border border-border rounded-lg p-3 flex items-center gap-3';
+    row.innerHTML = `
+      <div class="flex-1">
+        <div class="text-sm font-semibold text-white">${p.es}</div>
+        <div class="text-xs text-muted">${getPhraseText(p, langTo)}</div>
+      </div>
+      <div class="flex gap-1">
+        <button aria-label="Escuchar" class="p-1.5 rounded-md hover:bg-surface transition-all text-muted hover:text-white" onclick="speakText(getPhraseText(FRASES.find(x=>x.id===${p.id}), '${langTo}'), '${langTo}')">
+          <svg class="icon-sm" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+        </button>
+        <button aria-label="Modo mostrar" class="p-1.5 rounded-md hover:bg-surface transition-all text-muted hover:text-white" onclick="showMode(getPhraseText(FRASES.find(x=>x.id===${p.id}), '${langTo}'))">
+          <svg class="icon-sm" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+        </button>
+      </div>
+    `;
+    container.appendChild(row);
+  });
+}
+
+// === SAVED PHRASES ===
+function savePhrase(origen, destino, fuente) {
+  const exists = savedPhrases.some(s => s.textoOrigen === origen && s.textoDestino === destino);
+  if (exists) { toast('Ya está guardada'); return; }
+  savedPhrases.unshift({
+    id: Date.now(), origen: langFrom, destino: langTo,
+    textoOrigen: origen, textoDestino: destino, fuente, fecha: new Date().toISOString(),
+  });
+  localStorage.setItem('kavari_saved_phrases', JSON.stringify(savedPhrases));
+  toast('Frase guardada');
+  renderSavedPhrases();
+  renderPhrases();
+}
+
+function renderSavedPhrases() {
+  document.getElementById('saved-count').textContent = `${savedPhrases.length} frase${savedPhrases.length !== 1 ? 's' : ''}`;
+  const container = document.getElementById('saved-phrases-list');
+  container.innerHTML = '';
+  if (savedPhrases.length === 0) {
+    container.innerHTML = '<div class="text-sm text-muted text-center py-4">No hay frases guardadas</div>';
+    return;
+  }
+  savedPhrases.slice(0, 3).forEach(s => {
+    const row = document.createElement('div');
+    row.className = 'flex items-center gap-2 text-sm py-2 border-b border-border last:border-0';
+    row.innerHTML = `
+      <span class="text-white flex-1 truncate">${s.textoOrigen}</span>
+      <svg class="icon-sm text-muted flex-shrink-0" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+      <span class="text-muted flex-1 truncate">${s.textoDestino}</span>
+      <span class="text-xs ${s.fuente === 'api' ? 'bg-primary/20 text-primary' : 'bg-saved/20 text-saved'} px-1.5 py-0.5 rounded">${s.fuente === 'api' ? 'Automática' : 'Revisada'}</span>
+    `;
+    container.appendChild(row);
+  });
+}
+
+function openSavedPanel() {
+  renderSavedPanel('');
+  document.getElementById('saved-panel').classList.remove('hidden');
+}
+
+function closeSavedPanel() {
+  document.getElementById('saved-panel').classList.add('hidden');
+}
+
+function renderSavedPanel(query) {
+  const container = document.getElementById('saved-panel-list');
+  container.innerHTML = '';
+  const q = (query || '').toLowerCase();
+  const filtered = savedPhrases.filter(s =>
+    s.textoOrigen.toLowerCase().includes(q) || s.textoDestino.toLowerCase().includes(q)
+  );
+  if (filtered.length === 0) {
+    container.innerHTML = '<div class="text-sm text-muted text-center py-4">Sin resultados</div>';
+    return;
+  }
+  filtered.forEach(s => {
+    const row = document.createElement('div');
+    row.className = 'flex items-center gap-2 text-sm py-2 border-b border-border last:border-0';
+    row.innerHTML = `
+      <div class="flex-1 min-w-0">
+        <div class="text-white truncate">${s.textoOrigen}</div>
+        <div class="text-muted text-xs truncate">${s.textoDestino}</div>
+      </div>
+      <span class="text-xs ${s.fuente === 'api' ? 'bg-primary/20 text-primary' : 'bg-saved/20 text-saved'} px-1.5 py-0.5 rounded flex-shrink-0">${s.fuente === 'api' ? 'Automática' : 'Revisada'}</span>
+      <button aria-label="Eliminar" class="p-1.5 rounded-md hover:bg-bg text-muted hover:text-emergency transition-all flex-shrink-0" onclick="deleteSaved(${s.id})">
+        <svg class="icon-sm" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+      </button>
+    `;
+    container.appendChild(row);
+  });
+}
+
+function deleteSaved(id) {
+  savedPhrases = savedPhrases.filter(s => s.id !== id);
+  localStorage.setItem('kavari_saved_phrases', JSON.stringify(savedPhrases));
+  renderSavedPhrases();
+  renderSavedPanel(document.getElementById('saved-search').value);
+  renderPhrases();
+  toast('Frase eliminada');
+}
+
+// === OFFLINE PACKAGE ===
+function renderOfflinePackage() {
+  const dot = document.getElementById('pkg-status-dot');
+  const text = document.getElementById('pkg-status-text');
+  const info = document.getElementById('pkg-info');
+
+  if (offlinePackage && offlinePackage.guardado) {
+    dot.className = 'w-2 h-2 rounded-full bg-saved';
+    text.textContent = 'Guardado';
+    text.className = 'text-sm font-semibold text-saved';
+    const date = new Date(offlinePackage.fecha);
+    const dateStr = date.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+    const timeStr = date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+    info.textContent = `${offlinePackage.cantidad} frases · Guardado el ${dateStr}, ${timeStr}`;
+  } else {
+    dot.className = 'w-2 h-2 rounded-full bg-muted';
+    text.textContent = 'Sin guardar';
+    text.className = 'text-sm font-semibold text-muted';
+    info.textContent = '0 frases';
+  }
+}
+
+function updatePackage() {
+  // Save all phrases for current langTo + emergency + saved
+  const phrasesToSave = FRASES.filter(f => true).map(f => ({
+    es: f.es, dest: getPhraseText(f, langTo), cat: f.categoria,
+  }));
+  const savedToSave = savedPhrases.map(s => ({ es: s.textoOrigen, dest: s.textoDestino }));
+  const total = phrasesToSave.length + savedToSave.length;
+
+  offlinePackage = {
+    guardado: true,
+    fecha: new Date().toISOString(),
+    idioma: langTo,
+    cantidad: total,
+  };
+  localStorage.setItem('kavari_offline_pkg', JSON.stringify(offlinePackage));
+  renderOfflinePackage();
+  checkPackageLangWarning();
+  toast(`Paquete actualizado · ${total} frases`);
+}
+
+function checkPackageLangWarning() {
+  const warning = document.getElementById('pkg-lang-warning');
+  if (offlinePackage && offlinePackage.guardado && offlinePackage.idioma !== langTo) {
+    const langName = IDIOMAS.find(l => l.codigo === langTo)?.nombre || langTo;
+    const pkgLangName = IDIOMAS.find(l => l.codigo === offlinePackage.idioma)?.nombre || offlinePackage.idioma;
+    warning.textContent = `Tu paquete está en ${pkgLangName}. ¿Actualizarlo a ${langName}?`;
+    warning.classList.remove('hidden');
+  } else {
+    warning.classList.add('hidden');
+  }
+}
+
+// === SHOW MODE ===
+function showMode(text) {
+  document.getElementById('show-text').textContent = text;
+  document.getElementById('show-mode').classList.remove('hidden');
+  document.getElementById('show-mode').classList.add('flex');
+}
+
+function closeShowMode() {
+  document.getElementById('show-mode').classList.add('hidden');
+  document.getElementById('show-mode').classList.remove('flex');
+}
+
+// === KARI ===
+function toggleKari() {
+  document.getElementById('kari-panel').classList.toggle('hidden');
+}
+function kariAsk(q) {
+  kariSendMsg(q);
+}
+function kariSend() {
+  const val = document.getElementById('kari-input').value.trim();
+  if (!val) return;
+  kariSendMsg(val);
+  document.getElementById('kari-input').value = '';
+}
+function kariSendMsg(msg) {
+  const chat = document.getElementById('kari-chat');
+  const userMsg = document.createElement('div');
+  userMsg.className = 'bg-primary/20 border border-primary/30 rounded-lg p-3 text-sm ml-8';
+  userMsg.textContent = msg;
+  chat.appendChild(userMsg);
+  chat.scrollTop = chat.scrollHeight;
+
+  const lower = msg.toLowerCase();
+  setTimeout(() => {
+    const botMsg = document.createElement('div');
+    botMsg.className = 'bg-bg border border-border rounded-lg p-3 text-sm';
+    if (lower.includes('cómo se dice') || lower.includes('traducir')) {
+      botMsg.textContent = 'Puedo ayudarte a traducir. Abre el traductor para escribir tu frase.';
+      const btn = document.createElement('button');
+      btn.className = 'mt-2 text-xs bg-primary hover:bg-primary-hover text-white px-3 py-1.5 rounded-lg transition-all';
+      btn.textContent = 'Abrir en el traductor';
+      btn.onclick = () => { document.getElementById('text-from').focus(); };
+      botMsg.appendChild(btn);
+    } else {
+      botMsg.textContent = 'Pregúntame "¿Cómo se dice...?" y te ayudo a traducir.';
+    }
+    chat.appendChild(botMsg);
+    chat.scrollTop = chat.scrollHeight;
+  }, 600);
+}
+
+// === TOAST ===
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.opacity = '1';
+  t.style.transform = 'translate(-50%, 0)';
+  setTimeout(() => {
+    t.style.opacity = '0';
+    t.style.transform = 'translate(-50%, 18px)';
+  }, 2500);
+}
+
+// === MOBILE MENU ===
+document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+  document.getElementById('sidebar').classList.toggle('hidden');
+  document.getElementById('sidebar').classList.toggle('flex');
+});
+
+// === INIT ===
+document.addEventListener('DOMContentLoaded', () => {
+  init();
+});
+
+function openHelpModal() {
+  document.getElementById('help-modal').classList.remove('hidden');
+  document.getElementById('help-modal').classList.add('flex');
+}
+function closeHelpModal() {
+  document.getElementById('help-modal').classList.add('hidden');
+  document.getElementById('help-modal').classList.remove('flex');
+}
+
+function toggleKari() {
+  const panel = document.getElementById('kari-panel');
+  if (panel) panel.classList.toggle('hidden');
+}
+function openBotpressFull() {
+  window.open('https://cdn.botpress.cloud/webchat/v3.7/shareable.html?configUrl=https://files.bpcontent.cloud/2026/08/28/15/20260828152119-R3AVOYXO.json', '_blank', 'width=400,height=600');
+}
+</script>
+
+<!-- Help Center Modal -->
+<div id="help-modal" class="fixed inset-0 bg-black/70 z-[70] hidden flex items-center justify-center p-4" style="background: rgba(6,14,31,0.8); backdrop-filter: blur(8px);">
+  <div class="bg-surface border border-border rounded-2xl max-w-lg w-full p-6 relative max-h-[90vh] overflow-y-auto" style="background: #102540;">
+    <button onclick="closeHelpModal()" class="absolute top-4 right-4 text-muted hover:text-white p-1.5 rounded-lg hover:bg-surface transition-all">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+    <h3 class="text-xl font-bold mb-4">Centro de ayuda</h3>
+    <div class="space-y-4">
+      <div class="bg-bg border border-border rounded-xl p-4">
+        <h4 class="text-sm font-bold mb-2">¿Cómo funciona KAVARI?</h4>
+        <p class="text-xs text-muted">KAVARI te acompaña antes, durante y después de tu viaje. Planifica tu itinerario, descubre destinos, gestiona tu presupuesto y accede a emergencias.</p>
+      </div>
+      <div class="bg-bg border border-border rounded-xl p-4">
+        <h4 class="text-sm font-bold mb-2">Preguntas frecuentes</h4>
+        <div class="space-y-2 text-xs text-muted">
+          <div><strong class="text-white">¿Necesito cuenta?</strong> No, funciona sin registro. Tus datos se guardan localmente.</div>
+          <div><strong class="text-white">¿Funciona sin internet?</strong> Sí, si guardaste tu viaje. El mapa, traductor y KARI necesitan conexión.</div>
+          <div><strong class="text-white">¿Los precios son exactos?</strong> Son estimados. Verifica con el proveedor.</div>
+          <div><strong class="text-white">¿KAVARI vende eSIM?</strong> No, solo te guía a proveedores como Airalo y Holafly.</div>
+        </div>
+      </div>
+      <div class="bg-bg border border-border rounded-xl p-4">
+        <h4 class="text-sm font-bold mb-2">Contacto</h4>
+        <p class="text-xs text-muted">Escríbenos a: ayuda@kavari.com</p>
+        <p class="text-xs text-muted">WhatsApp: +507 6463-5619</p>
+      </div>
+      <button onclick="closeHelpModal()" class="w-full bg-primary hover:bg-primary-hover text-white font-semibold py-2.5 rounded-lg transition-all min-h-[44px]">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- KARI floating widget -->
+<div id="kari-widget" class="fixed bottom-20 md:bottom-6 right-4 md:right-6 z-50" style="animation: float 3s ease-in-out infinite;">
+  <div class="relative">
+    <div id="kari-bubble" class="absolute -top-12 right-0 bg-surface border border-border rounded-xl px-4 py-2 text-sm shadow-lg whitespace-nowrap hidden" style="background: #102540; backdrop-filter: blur(16px);">
+      ¿Te ayudo con tu plan?
+      <div class="absolute -bottom-2 right-6 w-3 h-3 bg-surface border-r border-b border-border rotate-45" style="background: #102540;"></div>
+    </div>
+    <button onclick="toggleKari()" aria-label="Abrir el chat con KARI, tu asistente de viaje" class="block hover:scale-110 transition-transform" style="background: transparent; border: none; filter: drop-shadow(0 8px 20px rgba(0,0,0,0.5)) drop-shadow(0 0 15px rgba(46,196,241,0.4));">
+      <img src="img/kari.png" alt="KARI" width="96" height="146" class="w-20 md:w-24 h-auto" style="background: transparent;" onerror="this.onerror=null;this.src='img/kari.svg'">
+    </button>
+  </div>
+</div>
+
+<!-- KARI chat panel (Botpress) -->
+<div id="kari-panel" class="fixed bottom-[12rem] md:bottom-44 right-4 md:right-6 w-[calc(100vw-2rem)] md:w-96 bg-surface border border-border rounded-2xl shadow-2xl z-50 hidden overflow-hidden" style="background: #102540; backdrop-filter: blur(24px);">
+  <div class="p-4 border-b border-border flex items-center justify-between">
+    <div class="flex items-center gap-2">
+      <img src="img/kari.png" alt="KARI" width="36" height="36" class="w-8 h-8 object-contain" onerror="this.onerror=null;this.src='img/kari.svg'">
+      <span class="font-bold text-sm">KARI · Botpress</span>
+    </div>
+    <div class="flex gap-2">
+      <button onclick="openBotpressFull()" class="text-muted hover:text-white p-1.5 rounded-lg hover:bg-surface transition-all" title="Abrir en ventana completa">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+      </button>
+      <button onclick="toggleKari()" class="text-muted hover:text-white p-1.5 rounded-lg hover:bg-surface transition-all">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="h-96">
+    <iframe src="https://cdn.botpress.cloud/webchat/v3.7/shareable.html?configUrl=https://files.bpcontent.cloud/2026/08/28/15/20260828152119-R3AVOYXO.json" width="100%" height="100%" frameborder="0"></iframe>
+  </div>
+</div>
+
+</body>
+</html>

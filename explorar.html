@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KAVARI · Explorar</title>
+
+<script>
+window.tailwind = window.tailwind || {};
+window.tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        bg: '#0A1A2F',
+        surface: '#102540',
+        border: 'rgba(46,196,241,0.15)',
+        'border-hover': 'rgba(46,196,241,0.4)',
+        primary: '#1E6FB8',
+        'primary-hover': '#2580cc',
+        accent: '#2EC4F1',
+        text: '#FFFFFF',
+        muted: '#94A3B8',
+        emergency: '#E5484D',
+        star: '#FBBF24',
+        saved: '#10B981',
+        warning: '#F97316',
+        orange: '#F97316',
+      },
+      fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+    }
+  }
+}
+</script>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="js/kavari-data.js"></script>
+<script src="js/supabase.js"></script>
+<script src="js/store.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/botpress.js"></script>
+<style>
+  body { font-family: 'Inter', system-ui, sans-serif; background: #0A1A2F; color: #FFFFFF; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: #0A1A2F; }
+  ::-webkit-scrollbar-thumb { background: #1E293B; border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: #2EC4F1; }
+  .sidebar-item:hover { background: rgba(30,111,184,0.15); }
+  .sidebar-item.active { background: #1E6FB8; color: #FFFFFF; }
+  /* Mismo tamaño de botones del menú que en Inicio */
+  #sidebar .sidebar-item { padding-top: .625rem; padding-bottom: .625rem; border-radius: .75rem; }
+  .card-hover:hover { border-color: rgba(46,196,241,0.4); }
+  .icon { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .icon-sm { width: 16px; height: 16px; }
+  .icon-lg { width: 24px; height: 24px; }
+  .tab-btn.active { background: #1E6FB8; color: #FFFFFF; border-color: #1E6FB8; }
+  .tab-btn:not(.active) { background: transparent; border-color: rgba(46,196,241,0.15); color: #94A3B8; }
+  .tab-btn:not(.active):hover { border-color: #2EC4F1; color: #FFFFFF; }
+  .filter-btn.active { background: #1E6FB8; color: #FFFFFF; border-color: #1E6FB8; }
+  .filter-btn:not(.active) { background: transparent; border-color: rgba(46,196,241,0.15); color: #94A3B8; }
+  .filter-btn:not(.active):hover { border-color: #2EC4F1; color: #FFFFFF; }
+  .heart-btn { transition: all .2s; }
+  .heart-btn:hover { transform: scale(1.1); }
+  .kari-bubble { animation: float 3s ease-in-out infinite; }
+  @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+  .modal-overlay { backdrop-filter: blur(4px); }
+  .toast { transition: all .3s; }
+  .progress-bar { transition: width .5s ease; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .animate-spin { animation: spin 1s linear infinite; }
+  @media (max-width: 767px) { button, a, input, select, textarea { min-height: 44px; } }
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid #2EC4F1; outline-offset: 2px; }
+  @media (max-width: 767px) {
+    .hero-section { min-height: 280px; }
+  }
+</style>
+<link rel="stylesheet" href="css/kavari-design.css?v=2">
+<script src="js/config.js"></script>
+<script>
+// Try to load local config (gitignored, contains real keys)
+(function() {
+  var s = document.createElement('script');
+  s.src = 'js/config.local.js';
+  s.onerror = function() { console.log('config.local.js not found, using defaults'); };
+  document.head.appendChild(s);
+})();
+</script>
+  <link rel="icon" type="image/png" href="img/logo-icono.png">
+</head>
+<body class="min-h-screen">
+
+<!-- Offline bar -->
+<div id="offline-bar" class="fixed top-0 left-0 right-0 bg-orange/90 text-white text-sm font-semibold py-2 px-4 text-center z-[60] hidden">
+  Sin conexión · viendo lo que guardaste
+</div>
+
+<!-- Sidebar -->
+<aside id="sidebar" class="fixed left-0 top-0 h-screen w-[250px] bg-surface border-r border-border z-50 hidden md:flex flex-col sidebar-premium">
+  <div class="sidebar-logo" style="padding: 24px 16px 20px;">
+    <a href="inicio.html" style="display: block;">
+      <img src="img/logo-kavari-horizontal-blanco.png" alt="KAVARI" style="width: 100%; max-width: 220px; height: auto; display: block;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-accent items-center justify-center shadow-lg shadow-primary/30" style="display:none">
+        <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+      </div>
+    </a>
+  </div>  <div class="px-4 py-3 border-b border-border">
+    <div class="flex items-center gap-2 text-sm text-muted bg-bg/50 rounded-xl px-3 py-2.5 border border-border cursor-pointer hover:border-accent transition-all">
+      <svg class="icon-sm" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+      <span>Panamá</span>
+      <svg class="icon-sm ml-auto" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+    </div>
+  </div>
+  <nav class="flex-1 overflow-y-auto p-4 space-y-6">
+    <div>
+      <div class="text-xs font-bold text-star uppercase tracking-wider mb-2 px-2">Mi Viaje</div>
+      <div class="space-y-1">
+        <a href="inicio.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg> Inicio del viaje
+        </a>
+        <a href="explorar.html" class="sidebar-item active flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Explorar
+        </a>
+        <a href="explorar.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg> Mis favoritos
+        </a>
+        <a href="reservas.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> Mis reservas
+        </a>
+        <a href="configuracion.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> Mi perfil
+        </a>
+      </div>
+    </div>
+    <div>
+      <div class="text-xs font-bold text-star uppercase tracking-wider mb-2 px-2">Planner</div>
+      <div class="space-y-1">
+        <a href="itinerario.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> Mi itinerario
+        </a>
+        <a href="presupuesto.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg> Mi presupuesto
+        </a>
+        <a href="antes-de-viajar.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg> Antes de viajar
+        </a>
+        <a href="traductor.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><path d="M5 8l6 6"/><path d="M4 14l6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="M22 22l-5-10-5 10"/><path d="M14 18h6"/></svg> Traductor
+        </a>
+      </div>
+    </div>
+    <div>
+      <div class="text-xs font-bold text-star uppercase tracking-wider mb-2 px-2">SafeTrip</div>
+      <div class="space-y-1">
+        <a href="emergencia.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Emergencia
+        </a>
+        <a href="documentos.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg> Documentos y alertas
+        </a>
+      </div>
+    </div>
+    <div>
+      <div class="text-xs font-bold text-star uppercase tracking-wider mb-2 px-2">Connect</div>
+      <div class="space-y-1">
+        <a href="servicios.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg> Servicios
+        </a>
+        <a href="tours.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg> Tours y guías
+        </a>
+        <a href="reservas.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> Mis reservas
+        </a>
+      </div>
+    </div>
+    <div>
+      <div class="text-xs font-bold text-star uppercase tracking-wider mb-2 px-2">Ayuda</div>
+      <div class="space-y-1">
+        <a href="#" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all" onclick="openHelpModal(); return false;">
+          <svg class="icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Centro de ayuda
+        </a>
+        <a href="configuracion.html" class="sidebar-item flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted transition-all">
+          <svg class="icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> Configuración
+        </a>
+      </div>
+    </div>
+  </nav>
+  <div class="p-4 border-t border-border">
+    <div class="text-xs text-muted text-center">KAVARI · Explora · Planifica · Viaja mejor</div>
+  </div>
+</aside>
+
+<!-- Mobile menu button -->
+<button id="mobile-menu-btn" class="md:hidden fixed top-4 left-4 z-50 p-2 rounded-lg bg-surface border border-border text-white">
+  <svg class="icon" viewBox="0 0 24 24"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+</button>
+
+<!-- Main content -->
+<div class="md:ml-[250px] min-h-screen flex flex-col">
+  <!-- Header -->
+  <header class="sticky top-0 z-40 bg-bg border-b border-border px-6 py-3 flex items-center gap-4 header-premium">
+    <div class="flex items-center gap-2 text-sm">
+      <span class="text-muted">Mi viaje</span>
+      <svg class="icon-sm text-muted" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+      <span class="text-white font-medium">Explorar</span>
+    </div>
+    <div class="flex-1 max-w-md mx-4">
+      <div class="relative">
+        <svg class="icon-sm text-muted absolute left-3 top-1/2 -translate-y-1/2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" placeholder="Buscar en Panamá..." class="w-full bg-bg border border-border rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-muted focus:outline-none focus:border-accent transition-all">
+      </div>
+    </div>
+    <div class="flex items-center gap-3">
+      <button onclick="location.href='tel:911'" class="flex items-center gap-2 bg-emergency hover:bg-red-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition-all min-h-[44px]">
+        <svg class="icon-sm" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg> Emergencia 911
+      </button>
+      <button class="p-2.5 rounded-xl hover:bg-surface transition-all text-muted hover:text-white">
+        <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+      </button>
+      <button class="p-2.5 rounded-xl hover:bg-surface transition-all text-muted hover:text-white relative">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-accent rounded-full shadow-lg shadow-accent/50"></span>
+      </button>
+      <div class="flex items-center gap-2 cursor-pointer hover:bg-surface rounded-xl px-3 py-1.5 transition-all">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-primary to-accent flex items-center justify-center text-sm font-bold shadow-lg shadow-primary/30">R</div>
+        <span class="text-sm font-medium hidden lg:block">Rafael</span>
+        <svg class="w-4 h-4 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 p-6 pb-20 md:pb-6">
+    <!-- Hero -->
+    <div class="hero-section relative rounded-2xl overflow-hidden mb-6 min-h-[340px] flex items-end" style="background: url('https://images.unsplash.com/photo-1559128010-7c1ad6e5d4c3?w=1200&q=80') center/cover no-repeat;">
+      <div class="absolute inset-0" style="background: linear-gradient(to right, rgba(10,26,47,0.95) 0%, rgba(10,26,47,0.7) 40%, rgba(10,26,47,0.2) 100%);"></div>
+      <div class="relative z-10 p-8 w-full">
+        <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+          <div>
+            <div class="text-xs font-bold text-star uppercase tracking-wider mb-2">DESTINOS · CULTURA · SABORES</div>
+          <!-- Logo KAVARI en header -->
+      <div class="sidebar-logo absolute top-8 left-8 md:top-10 left-10 z-10">
+        <a href="inicio.html" class="block">
+          <img src="img/logo-kavari-horizontal-blanco.png" alt="KAVARI" 
+               style="width: 100%; max-width: 180px; height: auto; display: block;"
+               onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'">
+          <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-primary to-accent items-center justify-center shadow-lg shadow-primary/30" style="display:none">
+            <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+          </div>
+        </a>
+      </div>        <h1 class="text-4xl md:text-5xl font-black mb-2 tracking-tight">Descubre Panamá</h1>
+            <p class="text-muted text-lg">Información verificada para planificar tu viaje.</p>
+          </div>
+        </div>
+        <div class="absolute bottom-5 right-8 text-xs text-muted flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          Guna Yala, Caribe panameño
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="flex flex-wrap gap-2 mb-4 border-b border-border pb-3">
+      <button class="tab-btn active px-4 py-2.5 rounded-xl border text-sm font-medium transition-all flex items-center gap-2" data-tab="destinos"><svg class="icon-sm" viewBox="0 0 24 24"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>Destinos</button>
+      <button class="tab-btn px-4 py-2.5 rounded-xl border text-sm font-medium transition-all flex items-center gap-2" data-tab="cultura"><svg class="icon-sm" viewBox="0 0 24 24"><line x1="3" y1="22" x2="21" y2="22"/><line x1="6" y1="18" x2="6" y2="11"/><line x1="10" y1="18" x2="10" y2="11"/><line x1="14" y1="18" x2="14" y2="11"/><line x1="18" y1="18" x2="18" y2="11"/><polygon points="12 2 20 7 4 7"/></svg>Cultura e historia</button>
+      <button class="tab-btn px-4 py-2.5 rounded-xl border text-sm font-medium transition-all flex items-center gap-2" data-tab="gastronomia"><svg class="icon-sm" viewBox="0 0 24 24"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>Gastronomía</button>
+      <button class="tab-btn px-4 py-2.5 rounded-xl border text-sm font-medium transition-all flex items-center gap-2" data-tab="souvenirs"><svg class="icon-sm" viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>Souvenirs</button>
+      <button class="tab-btn px-4 py-2.5 rounded-xl border text-sm font-medium transition-all flex items-center gap-2" data-tab="alojamiento"><svg class="icon-sm" viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>Alojamiento y vuelos</button>
+    </div>
+
+    <!-- Search + filter + saved -->
+    <div class="flex flex-col sm:flex-row gap-3 mb-6">
+      <div class="relative flex-1">
+        <svg class="icon-sm text-muted absolute left-3 top-1/2 -translate-y-1/2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="search-input" placeholder="Buscar..." class="w-full bg-surface border border-border rounded-lg pl-10 pr-4 py-2.5 text-sm text-white placeholder-muted focus:outline-none focus:border-accent transition-all">
+      </div>
+      <select id="region-filter" class="bg-surface border border-border rounded-lg px-4 py-2.5 text-sm text-white focus:outline-none focus:border-accent transition-all">
+        <option value="todas">Todas las regiones</option>
+        <option value="ciudad">Ciudad</option>
+        <option value="playa">Playa</option>
+        <option value="montana">Montaña</option>
+        <option value="historia">Historia</option>
+      </select>
+      <button id="saved-btn" class="flex items-center gap-2 bg-surface border border-border hover:border-accent text-white text-sm font-semibold px-4 py-2.5 rounded-lg transition-all min-h-[44px]">
+        <svg class="icon-sm text-emergency" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg> Mis guardados
+      </button>
+    </div>
+
+    <!-- Tab content: Destinos -->
+    <div id="tab-destinos" class="tab-content">
+      <div class="flex flex-wrap gap-2 mb-4">
+        <button class="filter-btn active px-3 py-1.5 rounded-lg border text-xs font-medium transition-all" data-filter="todos">Todos</button>
+        <button class="filter-btn px-3 py-1.5 rounded-lg border text-xs font-medium transition-all" data-filter="ciudad">Ciudad</button>
+        <button class="filter-btn px-3 py-1.5 rounded-lg border text-xs font-medium transition-all" data-filter="playa">Playa</button>
+        <button class="filter-btn px-3 py-1.5 rounded-lg border text-xs font-medium transition-all" data-filter="montana">Montaña</button>
+        <button class="filter-btn px-3 py-1.5 rounded-lg border text-xs font-medium transition-all" data-filter="historia">Historia</button>
+      </div>
+      <div class="flex items-center justify-between mb-4 mt-2">
+        <h2 class="text-xl font-bold">Lugares para tu próximo plan</h2>
+        <a href="#" onclick="resetFilters(); return false;" class="text-xs text-accent hover:underline">Ver todos →</a>
+      </div>
+      <div id="destinos-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+
+    <!-- Tab content: Cultura -->
+    <div id="tab-cultura" class="tab-content hidden">
+      <div id="cultura-list" class="space-y-4">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+
+    <!-- Tab content: Gastronomia -->
+    <div id="tab-gastronomia" class="tab-content hidden">
+      <div id="gastronomia-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+
+    <!-- Tab content: Souvenirs -->
+    <div id="tab-souvenirs" class="tab-content hidden">
+      <div id="souvenirs-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+
+    <!-- Tab content: Alojamiento -->
+    <div id="tab-alojamiento" class="tab-content hidden">
+      <div id="alojamiento-content" class="space-y-6">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+
+    <!-- Bottom accesses -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-8">
+      <button onclick="switchTab('souvenirs')" class="bg-surface border border-border rounded-xl p-5 flex items-center gap-4 card-hover transition-all text-left">
+        <div class="w-12 h-12 rounded-lg bg-star/20 flex items-center justify-center">
+          <svg class="icon text-star" viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        </div>
+        <div>
+          <div class="text-sm font-bold">¿Qué llevar de recuerdo?</div>
+          <div class="text-xs text-muted">Souvenirs auténticos de Panamá</div>
+        </div>
+        <svg class="icon-sm text-muted ml-auto" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+      </button>
+      <button onclick="location.href='tours.html'" class="bg-surface border border-border rounded-xl p-5 flex items-center gap-4 card-hover transition-all text-left">
+        <div class="w-12 h-12 rounded-lg bg-primary/20 flex items-center justify-center">
+          <svg class="icon text-primary" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </div>
+        <div>
+          <div class="text-sm font-bold">¿Quieres un guía local?</div>
+          <div class="text-xs text-muted">Tours y guías verificados</div>
+        </div>
+        <svg class="icon-sm text-muted ml-auto" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+      </button>
+    </div>
+
+    <!-- Footer note -->
+    <div class="text-center text-xs text-muted py-4 mt-4">Información revisada · dic 2026 · Verifica horarios antes de visitar</div>
+  </main>
+</div>
+
+<!-- KARI floating widget -->
+<div id="kari-widget" class="fixed bottom-20 md:bottom-6 right-4 md:right-6 z-50 kari-bubble">
+  <div class="relative">
+    <div id="kari-bubble" class="absolute -top-14 right-0 bg-surface border border-border rounded-xl px-4 py-2.5 text-sm shadow-lg whitespace-nowrap hidden" style="background: linear-gradient(135deg, rgba(15,31,58,0.95) 0%, rgba(10,26,47,0.98) 100%); backdrop-filter: blur(16px);">
+      ¿Playa, ciudad o montaña?
+      <div class="absolute -bottom-2 right-6 w-3 h-3 bg-surface border-r border-b border-border rotate-45" style="background: rgba(15,31,58,0.95);"></div>
+    </div>
+    <button onclick="toggleKari()" aria-label="Abrir el chat con KARI, tu asistente de viaje" class="block hover:scale-105 transition-transform rounded-2xl">
+      <img src="img/kari.png" alt="KARI, tu asistente de viaje" width="96" height="146" class="w-16 md:w-24 h-auto" style="filter: drop-shadow(0 6px 14px rgba(0,0,0,.45)) drop-shadow(0 0 10px rgba(46,196,241,.3));" onerror="this.onerror=null;this.src='img/kari.svg'">
+    </button>
+  </div>
+</div>
+
+<!-- KARI chat panel (Botpress) -->
+<div id="kari-panel" class="fixed bottom-[12rem] md:bottom-44 right-4 md:right-6 w-[calc(100vw-2rem)] md:w-96 bg-surface border border-border rounded-2xl shadow-2xl z-50 hidden overflow-hidden" style="background: linear-gradient(135deg, rgba(15,31,58,0.95) 0%, rgba(10,26,47,0.98) 100%); backdrop-filter: blur(24px);">
+  <div class="p-4 border-b border-border flex items-center justify-between">
+    <div class="flex items-center gap-2">
+      <img src="img/kari.png" alt="" width="36" height="36" class="w-9 h-9 object-contain rounded-full bg-primary/20" onerror="this.onerror=null;this.src='img/kari.svg'">
+      <span class="font-bold text-sm">KARI · Botpress</span>
+    </div>
+    <div class="flex gap-2">
+      <button onclick="openBotpressFull()" aria-label="Abrir el chat en una ventana aparte" class="text-muted hover:text-white p-1.5 rounded-lg hover:bg-surface transition-all">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+      </button>
+      <button onclick="toggleKari()" aria-label="Cerrar el chat con KARI" class="text-muted hover:text-white p-1.5 rounded-lg hover:bg-surface transition-all">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="h-96">
+    <iframe title="Chat con KARI" src="https://cdn.botpress.cloud/webchat/v3.7/shareable.html?configUrl=https://files.bpcontent.cloud/2026/08/28/15/20260828152119-R3AVOYXO.json" width="100%" height="100%" frameborder="0"></iframe>
+  </div>
+</div>
+
+<!-- Detail modal -->
+<div id="detail-modal" class="fixed inset-0 bg-black/70 z-[70] hidden modal-overlay flex items-center justify-center p-4">
+  <div class="bg-surface border border-border rounded-2xl max-w-lg w-full p-6 relative max-h-[90vh] overflow-y-auto">
+    <button onclick="closeDetail()" class="absolute top-4 right-4 text-muted hover:text-white">
+      <svg class="icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+    <div id="detail-content"></div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-surface text-white px-6 py-3 rounded-lg border border-border text-sm font-semibold opacity-0 pointer-events-none transition-all z-50 shadow-xl"></div>
+
+<!-- Mobile bottom nav -->
+<nav class="md:hidden fixed bottom-0 left-0 right-0 bg-surface border-t border-border z-40 flex justify-around py-2">
+  <a href="inicio.html" class="flex flex-col items-center gap-1 text-muted text-xs min-h-[44px] justify-center">
+    <svg class="icon-sm" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg> Inicio
+  </a>
+  <a href="explorar.html" class="flex flex-col items-center gap-1 text-accent text-xs min-h-[44px] justify-center">
+    <svg class="icon-sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Explorar
+  </a>
+  <a href="itinerario.html" class="flex flex-col items-center gap-1 text-muted text-xs min-h-[44px] justify-center">
+    <svg class="icon-sm" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> Planner
+  </a>
+  <a href="emergencia.html" class="flex flex-col items-center gap-1 text-muted text-xs min-h-[44px] justify-center">
+    <svg class="icon-sm" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> SafeTrip
+  </a>
+  <a href="tours.html" class="flex flex-col items-center gap-1 text-muted text-xs min-h-[44px] justify-center">
+    <svg class="icon-sm" viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg> Connect
+  </a>
+</nav>
+
+<script>
+// === DATA ===
+const DESTINOS = [
+  { id:1, nombre:'Canal de Panamá', region:'ciudad', cat:'ciudad', desc:'La maravilla de ingeniería que conecta dos océanos. Visita el Centro de Visitantes de Miraflores para ver los barcos pasar.', costo:15, aprox:false, aviso:'Tarifa de entrada: $15 USD adultos', tiempo:'2-3 horas', comoLlegar:'Taxi o bus desde Albrook (~20 min)', foto:'https://images.unsplash.com/photo-1580974852861-c38b7e7d5c5e?w=600&q=80', fav:false, ultimaRevision:'dic 2026' },
+  { id:2, nombre:'Casco Antiguo', region:'ciudad', cat:'historia', desc:'Barrio histórico con arquitectura colonial, plazas, iglesias y vistas al skyline moderno. Patrimonio de la Humanidad.', costo:0, aprox:false, aviso:null, tiempo:'2-4 horas', comoLlegar:'A pie o taxi desde el centro (~10 min)', foto:'https://images.unsplash.com/photo-1586611292717-f828b167408c?w=600&q=80', fav:true, ultimaRevision:'dic 2026' },
+  { id:3, nombre:'Guna Yala (San Blas)', region:'playa', cat:'playa', desc:'Archipiélago de 365 islas con playas de arena blanca y aguas cristalinas. Territorio indígena Guna.', costo:20, aprox:true, aviso:'Tasa de entrada: ~$20 USD + transporte en lancha', tiempo:'1-2 días', comoLlegar:'Vuelo desde Albrook o carretera + lancha (~3h)', foto:'https://images.unsplash.com/photo-1559128010-7c1ad6e5d4c3?w=600&q=80', fav:false, ultimaRevision:'dic 2026' },
+  { id:4, nombre:'Boquete', region:'montana', cat:'montana', desc:'Pueblo montañoso en Chiriquí, famoso por su café, senderismo y clima fresco. Sendero de los Quetzales.', costo:0, aprox:false, aviso:null, tiempo:'1-2 días', comoLlegar:'Vuelo a David + bus (~45 min)', foto:'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=600&q=80', fav:false, ultimaRevision:'dic 2026' },
+];
+
+const CULTURA = [
+  { titulo:'Pueblos originarios', desc:'Panamá tiene 7 pueblos indígenas: Guna, Ngäbe-Buglé, Emberá, Wounaan, Naso, Bri Bri y Bribri. Cada uno tiene su propia lengua, artesanía y tradiciones.', img:'https://images.unsplash.com/photo-1558618666-fcd25c85f82e?w=600&q=80' },
+  { titulo:'Historia del Canal (1914)', desc:'El Canal de Panamá se inauguró en 1914. Conecta el Atlántico con el Pacífico y es una de las obras de ingeniería más importantes del mundo.', img:'https://images.unsplash.com/photo-1580974852861-c38b7e7d5c5e?w=600&q=80' },
+  { titulo:'Carnaval de Panamá', desc:'El Carnaval se celebra en febrero/marzo con desfiles, reinas, culecos (carros cisterna) y música. El más famoso es en Las Tablas.', img:'https://images.unsplash.com/photo-1533174072545-7a4b6ad7a6c3?w=600&q=80' },
+  { titulo:'Festival de la Pollera', desc:'La pollera es el traje típico panameño. El festival se celebra en Las Tablas en julio, con concursos de polleras y tamboritos.', img:'https://images.unsplash.com/photo-1558618666-fcd25c85f82e?w=600&q=80' },
+  { titulo:'Costumbres útiles', desc:'El panameño es amable y cercano. Se saluda con "buenas". La propina es del 10%. El dólar es la moneda oficial. Se recomienda tener efectivo en zonas rurales.', img:'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=600&q=80' },
+];
+
+const GASTRONOMIA = [
+  { nombre:'Sancocho', desc:'Sopa de gallina con ñame, culantro y especias. Plato nacional de Panamá. Se come en cualquier fonda.', precio:'~5-8 USD', foto:'https://images.unsplash.com/photo-1547592166-23ac45744acd?w=400&q=80', donde:'Fondas del Mercado de Mariscos, Ciudad de Panamá' },
+  { nombre:'Patacones', desc:'Plátano verde frito y aplastado, crujiente por fuera y suave por dentro. Se sirven como acompañamiento.', precio:'~3-5 USD', foto:'https://images.unsplash.com/photo-1600335895229-6e75511892c8?w=400&q=80', donde:'Cualquier restaurante o fonda' },
+  { nombre:'Ceviche', desc:'Pescado o mariscos crudos marinados en limón con cebolla, cilantro y ají. Fresco y delicioso.', precio:'~6-10 USD', foto:'https://images.unsplash.com/photo-1535399831218-d5bd36d1a693?w=400&q=80', donde:'Mercado de Mariscos, Ciudad de Panamá' },
+  { nombre:'Ropa vieja', desc:'Carne desmechada en salsa de tomate con pimientos y cebolla. Se sirve con arroz y plátano.', precio:'~8-12 USD', foto:'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=400&q=80', donde:'Restaurantes típicos del Casco Antiguo' },
+  { nombre:'Hojaldra', desc:'Pan frito dulce que se come en el desayuno con queso o huevo. Muy popular en fondas.', precio:'~2-4 USD', foto:'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=400&q=80', donde:'Fondas y cafeterías' },
+];
+
+const SOUVENIRS = [
+  { nombre:'Mola', desc:'Arte textil de las mujeres Guna. Diseños geométricos y de animales en capas de tela de colores.', precio:'~15-40 USD', autentico:true, foto:'https://images.unsplash.com/photo-1558618666-fcd25c85c82e?w=400&q=80', reconocer:'Puntadas pequeñas y uniformes, tela de algodón, diseños tradicionales Guna. Las imitaciones tienen puntadas grandes y telas sintéticas.', donde:'Casco Antiguo, tiendas de artesanía, islas Guna Yala' },
+  { nombre:'Sombrero pintao', desc:'Sombrero tejido a mano con fibras de palma y bambú. Patrimonio Cultural de la Humanidad.', precio:'~30-80 USD', autentico:true, foto:'https://images.unsplash.com/photo-1521369909029-2afed882229b?w=400&q=80', reconocer:'Tejido fino y uniforme, fibras naturales, banda negra. Las imitaciones son de plástico o papel.', donde:'Penonomé, tiendas de artesanía' },
+  { nombre:'Café de Boquete', desc:'Café de altura cultivado en Chiriquí. Uno de los mejores del mundo. Notas florales y cítricas.', precio:'~8-25 USD', autentico:true, foto:'https://images.unsplash.com/photo-1447933601403-0c6688de566e?w=400&q=80', reconocer:'Etiqueta de origen Boquete, tostado reciente, aroma intenso. Compra en tiendas especializadas.', donde:'Boquete, supermercados, tiendas de café' },
+  { nombre:'Tagua', desc:'Joyería tallada en semilla de tagua (marfil vegetal). Ecológica y artesanal.', precio:'~5-20 USD', autentico:true, foto:'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?w=400&q=80', reconocer:'Peso ligero, textura suave, colores naturales. Las imitaciones son de plástico.', donde:'Casco Antiguo, tiendas de artesanía' },
+];
+
+const ALOJAMIENTO = {
+  zonas: [
+    { zona:'Casco Antiguo', tipo:'Hostales y boutique', precio:'$25-80 USD/noche', desc:'Ambiente colonial, cerca de restaurantes y bares.' },
+    { zona:'Ciudad de Panamá (centro)', tipo:'Hoteles y apartamentos', precio:'$40-120 USD/noche', desc:'Zona financiera, buen transporte.' },
+    { zona:'Bocas del Toro', tipo:'Hostales y cabañas', precio:'$20-60 USD/noche', desc:'Isla, ambiente caribeño, cerca de playas.' },
+    { zona:'Boquete', tipo:'Hostales y lodges', precio:'$30-90 USD/noche', desc:'Montaña, clima fresco, cerca de senderos.' },
+  ],
+  aeropuerto: 'Tocumen International Airport (PTY)',
+  comoLlegar: 'Taxi: $30-35 USD (30 min). Bus: $1.25 USD (1h). Uber: $25-30 USD.',
+  aerolineas: ['Copa Airlines', 'American Airlines', 'Delta', 'United', 'Air France', 'KLM', 'Iberia'],
+};
+
+// === STATE ===
+let savedFavorites = JSON.parse(localStorage.getItem('kavari_explore_favs') || '{}');
+let currentTab = 'destinos';
+let currentFilter = 'todos';
+
+// === INIT ===
+function init() {
+  if (!navigator.onLine) document.getElementById('offline-bar').classList.remove('hidden');
+  renderDestinos();
+  renderCultura();
+  renderGastronomia();
+  renderSouvenirs();
+  renderAlojamiento();
+  setupTabs();
+  setupFilters();
+  setupSearch();
+  setupSavedBtn();
+  // El globo de KARI aparece a los 2 segundos y se oculta a los 5
+  setTimeout(() => {
+    const bubble = document.getElementById('kari-bubble');
+    if (bubble) { bubble.classList.remove('hidden'); setTimeout(() => bubble.classList.add('hidden'), 5000); }
+  }, 2000);
+}
+
+// === TABS ===
+function setupTabs() {
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentTab = btn.getAttribute('data-tab');
+      document.querySelectorAll('.tab-content').forEach(tc => tc.classList.add('hidden'));
+      document.getElementById('tab-' + currentTab).classList.remove('hidden');
+    });
+  });
+}
+function switchTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach(b => {
+    b.classList.remove('active');
+    if (b.getAttribute('data-tab') === tab) b.classList.add('active');
+  });
+  currentTab = tab;
+  document.querySelectorAll('.tab-content').forEach(tc => tc.classList.add('hidden'));
+  document.getElementById('tab-' + tab).classList.remove('hidden');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// === FILTERS ===
+function setupFilters() {
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentFilter = btn.getAttribute('data-filter');
+      renderDestinos();
+    });
+  });
+}
+
+// === VER TODOS: quita los filtros y la búsqueda ===
+function resetFilters() {
+  currentFilter = 'todos';
+  document.getElementById('search-input').value = '';
+  document.querySelectorAll('.filter-btn').forEach(b => {
+    b.classList.toggle('active', b.getAttribute('data-filter') === 'todos');
+  });
+  renderDestinos();
+}
+
+// === SEARCH ===
+function setupSearch() {
+  document.getElementById('search-input').addEventListener('input', (e) => {
+    renderDestinos();
+  });
+}
+
+// === SAVED BUTTON ===
+function setupSavedBtn() {
+  document.getElementById('saved-btn').addEventListener('click', () => {
+    const saved = DESTINOS.filter(d => savedFavorites[d.id]);
+    if (saved.length === 0) { toast('No tienes destinos guardados'); return; }
+    toast(`${saved.length} destino${saved.length > 1 ? 's' : ''} guardado${saved.length > 1 ? 's' : ''}`);
+  });
+}
+
+// === RENDER DESTINOS ===
+function renderDestinos() {
+  const grid = document.getElementById('destinos-grid');
+  grid.innerHTML = '';
+  const q = (document.getElementById('search-input').value || '').toLowerCase();
+  const filtered = DESTINOS.filter(d => {
+    if (currentFilter !== 'todos' && d.cat !== currentFilter) return false;
+    if (q && !d.nombre.toLowerCase().includes(q) && !d.desc.toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  filtered.forEach(d => {
+    const isFav = savedFavorites[d.id];
+    const card = document.createElement('div');
+    card.className = 'bg-surface border border-border rounded-xl overflow-hidden card-hover transition-all';
+    card.innerHTML = `
+      <div class="relative h-40 overflow-hidden">
+        <img src="${d.foto}" alt="${d.nombre}" class="w-full h-full object-cover" onerror="this.style.display='none'">
+        <button class="heart-btn absolute top-2 right-2 w-8 h-8 rounded-full bg-black/40 flex items-center justify-center transition-all" onclick="toggleFav(${d.id}, this)">
+          <svg class="w-4 h-4 ${isFav ? 'text-emergency' : 'text-white'}" viewBox="0 0 24 24" ${isFav ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="2"'}><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+        </button>
+        ${d.aviso ? `<div class="absolute bottom-2 left-2 text-xs bg-warning/80 text-black px-2 py-0.5 rounded-md font-semibold">${d.aviso}</div>` : ''}
+      </div>
+      <div class="p-4">
+        <div class="text-xs text-muted mb-1">${d.region === 'ciudad' ? 'Ciudad' : d.region === 'playa' ? 'Playa' : d.region === 'montana' ? 'Montaña' : d.region}</div>
+        <div class="text-sm font-bold mb-1">${d.nombre}</div>
+        <div class="text-xs text-muted mb-3 line-clamp-2">${d.desc}</div>
+        <div class="flex gap-2">
+          <button onclick="showDestino(${d.id})" class="flex-1 text-xs bg-surface border border-border hover:border-accent text-white px-3 py-2 rounded-lg transition-all min-h-[36px]">Ver destino</button>
+          <button onclick="toast('${d.nombre} agregado al itinerario')" class="text-xs bg-primary hover:bg-primary-hover text-white px-3 py-2 rounded-lg transition-all min-h-[36px]">+ Itinerario</button>
+        </div>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function toggleFav(id, btn) {
+  savedFavorites[id] = !savedFavorites[id];
+  localStorage.setItem('kavari_explore_favs', JSON.stringify(savedFavorites));
+  renderDestinos();
+}
+
+// === RENDER CULTURA ===
+function renderCultura() {
+  const list = document.getElementById('cultura-list');
+  list.innerHTML = '';
+  CULTURA.forEach(c => {
+    const card = document.createElement('div');
+    card.className = 'bg-surface border border-border rounded-xl overflow-hidden flex flex-col md:flex-row card-hover transition-all';
+    card.innerHTML = `
+      <div class="md:w-48 h-40 md:h-auto flex-shrink-0">
+        <img src="${c.img}" alt="${c.titulo}" class="w-full h-full object-cover" onerror="this.style.display='none'">
+      </div>
+      <div class="p-5 flex-1">
+        <h3 class="text-lg font-bold mb-2">${c.titulo}</h3>
+        <p class="text-sm text-muted mb-4">${c.desc}</p>
+        <button onclick="toast('Leer más: ${c.titulo}')" class="text-xs bg-primary hover:bg-primary-hover text-white px-4 py-2 rounded-lg transition-all min-h-[36px]">Leer más</button>
+      </div>
+    `;
+    list.appendChild(card);
+  });
+}
+
+// === RENDER GASTRONOMIA ===
+function renderGastronomia() {
+  const grid = document.getElementById('gastronomia-grid');
+  grid.innerHTML = '';
+  GASTRONOMIA.forEach(g => {
+    const card = document.createElement('div');
+    card.className = 'bg-surface border border-border rounded-xl overflow-hidden card-hover transition-all';
+    card.innerHTML = `
+      <div class="h-40 overflow-hidden">
+        <img src="${g.foto}" alt="${g.nombre}" class="w-full h-full object-cover" onerror="this.style.display='none'">
+      </div>
+      <div class="p-4">
+        <div class="text-sm font-bold mb-1">${g.nombre}</div>
+        <div class="text-xs text-muted mb-2">${g.desc}</div>
+        <div class="text-xs text-accent font-semibold mb-1">${g.precio}</div>
+        <div class="text-xs text-muted mb-3">📍 ${g.donde}</div>
+        <button onclick="toast('${g.nombre} agregado al itinerario')" class="w-full text-xs bg-primary hover:bg-primary-hover text-white px-3 py-2 rounded-lg transition-all min-h-[36px]">+ Itinerario</button>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+// === RENDER SOUVENIRS ===
+function renderSouvenirs() {
+  const grid = document.getElementById('souvenirs-grid');
+  grid.innerHTML = '';
+  SOUVENIRS.forEach(s => {
+    const card = document.createElement('div');
+    card.className = 'bg-surface border border-border rounded-xl overflow-hidden card-hover transition-all';
+    card.innerHTML = `
+      <div class="h-40 overflow-hidden relative">
+        <img src="${s.foto}" alt="${s.nombre}" class="w-full h-full object-cover" onerror="this.style.display='none'">
+        ${s.autentico ? '<div class="absolute top-2 left-2 text-xs bg-saved/80 text-white px-2 py-0.5 rounded-md font-semibold">Auténtico</div>' : ''}
+      </div>
+      <div class="p-4">
+        <div class="text-sm font-bold mb-1">${s.nombre}</div>
+        <div class="text-xs text-muted mb-2">${s.desc}</div>
+        <div class="text-xs text-accent font-semibold mb-3">${s.precio}</div>
+        <button onclick="showSouvenir('${s.nombre}')" class="w-full text-xs bg-surface border border-border hover:border-accent text-white px-3 py-2 rounded-lg transition-all min-h-[36px]">Ver detalle</button>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function showSouvenir(nombre) {
+  const s = SOUVENIRS.find(x => x.nombre === nombre);
+  if (!s) return;
+  document.getElementById('detail-content').innerHTML = `
+    <img src="${s.foto}" alt="${s.nombre}" class="w-full h-48 object-cover rounded-lg mb-4" onerror="this.style.display='none'">
+    <h3 class="text-xl font-bold mb-2">${s.nombre}</h3>
+    <div class="text-sm text-muted mb-3">${s.desc}</div>
+    <div class="text-sm font-semibold text-accent mb-3">${s.precio}</div>
+    <div class="bg-bg border border-border rounded-lg p-3 mb-3">
+      <div class="text-xs font-bold text-star uppercase mb-1">Cómo reconocerlo</div>
+      <div class="text-xs text-muted">${s.reconocer}</div>
+    </div>
+    <div class="text-xs text-muted mb-3">📍 Dónde comprarlo: ${s.donde}</div>
+    <button onclick="toast('Ver en el mapa')" class="w-full bg-primary hover:bg-primary-hover text-white text-sm font-semibold py-2 rounded-lg transition-all">Ver en el mapa</button>
+  `;
+  document.getElementById('detail-modal').classList.remove('hidden');
+}
+
+// === RENDER ALOJAMIENTO ===
+function renderAlojamiento() {
+  const content = document.getElementById('alojamiento-content');
+  content.innerHTML = '';
+  const zonasHtml = ALOJAMIENTO.zonas.map(z => `
+    <div class="bg-surface border border-border rounded-xl p-5 card-hover transition-all">
+      <div class="flex items-center justify-between mb-2">
+        <h3 class="text-sm font-bold">${z.zona}</h3>
+        <span class="text-xs text-accent font-semibold">${z.precio}</span>
+      </div>
+      <div class="text-xs text-muted mb-1">${z.tipo}</div>
+      <div class="text-xs text-muted">${z.desc}</div>
+    </div>
+  `).join('');
+
+  content.innerHTML = `
+    <div>
+      <h3 class="text-lg font-bold mb-3">Alojamiento por zona</h3>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">${zonasHtml}</div>
+    </div>
+    <div class="bg-surface border border-border rounded-xl p-6">
+      <h3 class="text-lg font-bold mb-3">Aeropuerto de llegada</h3>
+      <div class="text-sm font-semibold text-accent mb-2">${ALOJAMIENTO.aeropuerto}</div>
+      <div class="text-sm text-muted mb-3">${ALOJAMIENTO.comoLlegar}</div>
+      <div class="text-xs font-bold text-star uppercase mb-2">Aerolíneas</div>
+      <div class="flex flex-wrap gap-2">
+        ${ALOJAMIENTO.aerolineas.map(a => `<span class="text-xs bg-bg border border-border px-3 py-1.5 rounded-full text-muted">${a}</span>`).join('')}
+      </div>
+    </div>
+    <div class="bg-surface border border-border rounded-xl p-6">
+      <h3 class="text-lg font-bold mb-3">Reservar alojamiento</h3>
+      <p class="text-sm text-muted mb-4">Encuentra hoteles y hostales en Booking.com</p>
+      <a href="https://www.booking.com/search?ss=Panama" target="_blank" class="inline-block bg-primary hover:bg-primary-hover text-white font-semibold px-6 py-3 rounded-lg transition-all min-h-[44px]">Buscar en Booking.com →</a>
+    </div>
+  `;
+}
+
+// === SHOW DESTINO DETAIL ===
+function showDestino(id) {
+  const d = DESTINOS.find(x => x.id === id);
+  if (!d) return;
+  document.getElementById('detail-content').innerHTML = `
+    <img src="${d.foto}" alt="${d.nombre}" class="w-full h-48 object-cover rounded-lg mb-4" onerror="this.style.display='none'">
+    <h3 class="text-2xl font-bold mb-1">${d.nombre}</h3>
+    <div class="text-xs text-muted mb-3">${d.region === 'ciudad' ? 'Ciudad' : d.region === 'playa' ? 'Playa' : d.region === 'montana' ? 'Montaña' : d.region} · ${d.ultimaRevision}</div>
+    <div class="text-sm text-muted mb-4">${d.desc}</div>
+    <div class="grid grid-cols-2 gap-3 mb-4">
+      <div class="bg-bg border border-border rounded-lg p-3">
+        <div class="text-xs text-muted mb-1">Costo</div>
+        <div class="text-sm font-bold text-accent">${d.costo === 0 ? 'Gratis' : (d.aprox ? '~' + d.costo + ' USD' : d.costo + ' USD')}</div>
+      </div>
+      <div class="bg-bg border border-border rounded-lg p-3">
+        <div class="text-xs text-muted mb-1">Tiempo recomendado</div>
+        <div class="text-sm font-bold">${d.tiempo}</div>
+      </div>
+    </div>
+    <div class="bg-bg border border-border rounded-lg p-3 mb-4">
+      <div class="text-xs text-muted mb-1">Cómo llegar</div>
+      <div class="text-sm">${d.comoLlegar}</div>
+    </div>
+    ${d.aviso ? `<div class="bg-warning/10 border border-warning/30 rounded-lg p-3 mb-4">
+      <div class="text-xs font-bold text-warning mb-1">Aviso</div>
+      <div class="text-sm text-warning">${d.aviso}</div>
+    </div>` : ''}
+    <div class="text-xs text-muted mb-4">Última revisión: ${d.ultimaRevision}</div>
+    <div class="flex gap-2">
+      <button onclick="toast('${d.nombre} agregado al itinerario'); closeDetail();" class="flex-1 bg-primary hover:bg-primary-hover text-white text-sm font-semibold py-2.5 rounded-lg transition-all min-h-[44px]">+ Itinerario</button>
+      <button onclick="toast('Ver en el mapa')" class="flex-1 border border-accent text-accent hover:bg-accent/10 text-sm font-semibold py-2.5 rounded-lg transition-all min-h-[44px]">Ver en el mapa</button>
+    </div>
+  `;
+  document.getElementById('detail-modal').classList.remove('hidden');
+}
+
+function closeDetail() {
+  document.getElementById('detail-modal').classList.add('hidden');
+}
+
+// === KARI (chat con Botpress, igual que en Inicio) ===
+function toggleKari() {
+  const panel = document.getElementById('kari-panel');
+  panel.classList.toggle('hidden');
+}
+
+function openBotpressFull() {
+  window.open('https://cdn.botpress.cloud/webchat/v3.7/shareable.html?configUrl=https://files.bpcontent.cloud/2026/08/28/15/20260828152119-R3AVOYXO.json', '_blank', 'width=400,height=600');
+}
+
+// === TOAST ===
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.opacity = '1';
+  t.style.transform = 'translate(-50%, 0)';
+  setTimeout(() => {
+    t.style.opacity = '0';
+    t.style.transform = 'translate(-50%, 18px)';
+  }, 2500);
+}
+
+// === MOBILE MENU ===
+document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+  document.getElementById('sidebar').classList.toggle('hidden');
+  document.getElementById('sidebar').classList.toggle('flex');
+});
+
+// === INIT ===
+document.addEventListener('DOMContentLoaded', async () => {
+  if (window.KavariStore) await KavariStore.initStore();
+  if (window.KavariUtils) KavariUtils.aplicarAccesibilidad();
+  init();
+});
+
+function openHelpModal() {
+  document.getElementById('help-modal').classList.remove('hidden');
+  document.getElementById('help-modal').classList.add('flex');
+}
+function closeHelpModal() {
+  document.getElementById('help-modal').classList.add('hidden');
+  document.getElementById('help-modal').classList.remove('flex');
+}
+</script>
+
+<!-- Help Center Modal -->
+<div id="help-modal" class="fixed inset-0 bg-black/70 z-[70] hidden flex items-center justify-center p-4" style="background: rgba(6,14,31,0.8); backdrop-filter: blur(8px);">
+  <div class="bg-surface border border-border rounded-2xl max-w-lg w-full p-6 relative max-h-[90vh] overflow-y-auto" style="background: #102540;">
+    <button onclick="closeHelpModal()" class="absolute top-4 right-4 text-muted hover:text-white p-1.5 rounded-lg hover:bg-surface transition-all">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+    <h3 class="text-xl font-bold mb-4">Centro de ayuda</h3>
+    <div class="space-y-4">
+      <div class="bg-bg border border-border rounded-xl p-4">
+        <h4 class="text-sm font-bold mb-2">¿Cómo funciona KAVARI?</h4>
+        <p class="text-xs text-muted">KAVARI te acompaña antes, durante y después de tu viaje. Planifica tu itinerario, descubre destinos, gestiona tu presupuesto y accede a emergencias.</p>
+      </div>
+      <div class="bg-bg border border-border rounded-xl p-4">
+        <h4 class="text-sm font-bold mb-2">Preguntas frecuentes</h4>
+        <div class="space-y-2 text-xs text-muted">
+          <div><strong class="text-white">¿Necesito cuenta?</strong> No, funciona sin registro. Tus datos se guardan localmente.</div>
+          <div><strong class="text-white">¿Funciona sin internet?</strong> Sí, si guardaste tu viaje. El mapa, traductor y KARI necesitan conexión.</div>
+          <div><strong class="text-white">¿Los precios son exactos?</strong> Son estimados. Verifica con el proveedor.</div>
+          <div><strong class="text-white">¿KAVARI vende eSIM?</strong> No, solo te guía a proveedores como Airalo y Holafly.</div>
+        </div>
+      </div>
+      <div class="bg-bg border border-border rounded-xl p-4">
+        <h4 class="text-sm font-bold mb-2">Contacto</h4>
+        <p class="text-xs text-muted">Escríbenos a: ayuda@kavari.com</p>
+        <p class="text-xs text-muted">WhatsApp: +507 6463-5619</p>
+      </div>
+      <button onclick="closeHelpModal()" class="w-full bg-primary hover:bg-primary-hover text-white font-semibold py-2.5 rounded-lg transition-all min-h-[44px]">Cerrar</button>
+    </div>
+  </div>
+</div>
+</body>
+</html>
